@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!src
+!src/**
+!backend
+!backend/**
+!reports
+!reports/**
+**/__pycache__

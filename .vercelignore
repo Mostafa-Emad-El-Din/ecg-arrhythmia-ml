@@ -1,0 +1,16 @@
+/.local/
+/.venv/
+/data/
+/models/
+/reports/
+/backend/
+/src/
+/tests/
+/notebooks/
+/web/node_modules/
+/web/.next/
+/web/public/runtime/
+/web/*.tsbuildinfo
+.env*
+**/.env*
+/.pytest_cache/
