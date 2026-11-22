@@ -70,7 +70,7 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
 
   async function run(batch: boolean) {
     if (!source) return;
-    setWorking(batch ? "Classifying CSV…" : "Analyzing beat…");
+    setWorking(batch ? "Classifying beats…" : "Classifying beat…");
     setError("");
     async function useBrowser() {
       setRuntime("Browser · ONNX");
@@ -122,11 +122,11 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
   return <>
     <section className="panel controls" aria-label="Analysis controls">
       <div className="field sources">
-        <span className="label">Input source</span>
+        <span className="label">ECG beats</span>
         <div className="button-row">
           <button className="secondary" type="button" onClick={loadSamples} disabled={Boolean(working)}><Waves size={16} /> Sample beats</button>
           <label className={"secondary upload" + (working ? " disabled" : "")} htmlFor={inputId}><FileUp size={16} /> Upload CSV</label>
-          <input id={inputId} className="file-input" type="file" accept=".csv,text/csv" disabled={Boolean(working)}
+          <input id={inputId} className="file-input" type="file" accept=".csv,text/csv" aria-describedby={inputId + "-hint"} disabled={Boolean(working)}
             onChange={(event) => { void readUpload(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
         </div>
       </div>
@@ -136,17 +136,18 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
             disabled={id !== "hybrid" && !service?.models.includes(id as Model)}>{name}</option>)}
         </select>
       </label>
-      <label className="field denoise-field"><span className="label">Wavelet denoising</span>
+      <label className="field denoise-field"><span className="label">Denoising</span>
         <span className="switch-line"><input type="checkbox" checked={denoise} disabled={!usingApi || Boolean(working)}
           onChange={(event) => { setDenoise(event.target.checked); reset(); }} /><span>db4 filter</span></span>
       </label>
-      <button className="primary analyze" type="button" disabled={!canRun} onClick={() => void run(false)}><Play size={16} fill="currentColor" />{working || "Analyze beat"}</button>
+      <button className="primary analyze" type="button" disabled={!canRun} onClick={() => void run(false)}><Play size={16} fill="currentColor" />{working || "Classify beat"}</button>
+      <p className="input-hint" id={inputId + "-hint"}>Use one beat per CSV row with 187 samples and no header.</p>
       {error && <p className="error span-all" role="alert">{error}</p>}
     </section>
     <div className="analysis-grid">
       <section className="panel wave-card">
         <div className="card-header">
-          <div><h2>ECG waveform</h2><p>{source?.name || "No signal loaded"}</p></div>
+          <div><h2>ECG waveform</h2>{source && <p>{source.name}</p>}</div>
           <div className="pager">
             <button aria-label="Previous beat" type="button" onClick={() => setSelected(selected - 1)} disabled={selected === 0 || Boolean(working)}><ChevronLeft size={17} /></button>
             <span><strong>{source ? selected + 1 : 0}</strong> / {source?.rows.length ?? 0}</span>
@@ -155,16 +156,16 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
         </div>
         <Waveform beat={current} saliency={result?.saliency} />
         <div className="wave-foot">
-          <span><i className="legend signal" /> ECG signal</span>
-          {result?.attribution && <span><i className="legend attention" /> {result.attribution}</span>}
-          <span className="wave-meta">187 samples · normalized amplitude</span>
+          {result?.attribution && <><span><i className="legend signal" /> ECG signal</span>
+            <span><i className="legend attention" /> {result.attribution}</span></>}
+          {current && <span className="wave-meta">187 samples</span>}
         </div>
       </section>
       <section className="panel result-card" aria-live="polite">
-        <div className="card-header"><div><h2>Classification</h2><p>AAMI beat categories</p></div><Activity className="panel-icon" size={21} /></div>
+        <div className="card-header"><h2>AAMI classification</h2><Activity className="panel-icon" size={21} /></div>
         <div className="prediction">
           <span className="class-token" style={result ? { color: classColors[result.label] } : undefined}>{result ? classCodes[result.label] : "–"}</span>
-          <div><span className="label">Predicted class</span><h3>{result ? classNames[result.label] : "Awaiting analysis"}</h3></div>
+          <div>{result && <span className="label">Predicted class</span>}<h3>{result ? classNames[result.label] : "No prediction yet"}</h3></div>
         </div>
         <div className="probabilities">
           {classCodes.map((code, index) => <div className="prob-row" key={code}>
@@ -173,15 +174,15 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
             <output>{result ? percent(result.probabilities[index]) : "—"}</output>
           </div>)}
         </div>
-        <div className="prediction-footer"><Cpu size={16} /><span>{result ? runtime : usingApi ? "FastAPI available" : "Browser · ONNX"}</span>
-          <strong>{result ? result.latencyMs.toFixed(1) + " ms" : "— ms"}</strong></div>
+        {result && <div className="prediction-footer"><Cpu size={16} /><span>{runtime}</span>
+          <strong>{result.latencyMs.toFixed(1)} ms</strong></div>}
       </section>
     </div>
     {source && !source.sample && <section className="panel batch">
       <div className="card-header">
         <div><h2>Batch results</h2><p>{source.rows.length} beats in {source.name}</p></div>
         <div className="button-row">
-          <button className="secondary" type="button" onClick={() => void run(true)} disabled={Boolean(working)}><Play size={16} /> Classify CSV</button>
+          <button className="secondary" type="button" onClick={() => void run(true)} disabled={Boolean(working)}><Play size={16} /> Classify all beats</button>
           {predictions.length > 0 && <button className="secondary" type="button" onClick={download}><Download size={16} /> Download CSV</button>}
         </div>
       </div>
@@ -196,6 +197,6 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
         </table></div>
       </>}
     </section>}
-    {!service && <p className="runtime-note"><Cpu size={15} /> The hybrid model runs on this device. Additional models, wavelet denoising, and Grad-CAM require the FastAPI service.</p>}
+    {!service && <p className="runtime-note"><Cpu size={15} /> Connect FastAPI to switch models, use the db4 filter, or view Grad-CAM.</p>}
   </>;
 }

@@ -41,7 +41,7 @@ export function RetrainTab({ service, onActivated }: { service?: Health; onActiv
 
   async function run() {
     if (!dataset || !enabled) return;
-    setBusy("Fine-tuning checkpoint…");
+    setBusy("Retraining model…");
     setError("");
     setResult(undefined);
     setActive(false);
@@ -71,16 +71,16 @@ export function RetrainTab({ service, onActivated }: { service?: Health; onActiv
 
   return <>
     {!enabled && <div className="panel service-note"><CloudOff size={20} />
-      <div><strong>Retraining requires a configured FastAPI service</strong><p>You can preview the CSV and experiment settings below.</p></div>
+      <strong>Connect FastAPI with retraining enabled to run this experiment.</strong>
     </div>}
     <div className="fig-grid retrain-grid">
       <section className="panel info-panel">
-        <div className="card-header"><div><h2>Experiment setup</h2><p>Use 187 numeric samples and one AAMI label per row.</p></div><FlaskConical className="panel-icon" size={21} /></div>
+        <div className="card-header"><div><h2>Training data and settings</h2><p id={fileId + "-hint"}>Start each row with 187 samples and end it with an AAMI label from 0 to 4. Leave out the header.</p></div><FlaskConical className="panel-icon" size={21} /></div>
         <div className="experiment-form">
           <div className="button-row">
             <button className="secondary" type="button" onClick={() => void sample()} disabled={Boolean(busy)}>Load labeled sample</button>
             <label htmlFor={fileId} className={"secondary upload" + (busy ? " disabled" : "")}><FileUp size={16} /> Upload CSV</label>
-            <input id={fileId} className="file-input" type="file" accept=".csv,text/csv" disabled={Boolean(busy)}
+            <input id={fileId} className="file-input" type="file" accept=".csv,text/csv" aria-describedby={fileId + "-hint"} disabled={Boolean(busy)}
               onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void choose(file); event.currentTarget.value = ""; }} />
           </div>
           {dataset && <p className="file-loaded"><CircleCheck size={16} /> {dataset.rows} labeled beats · {dataset.file.name}</p>}
@@ -104,9 +104,9 @@ export function RetrainTab({ service, onActivated }: { service?: Health; onActiv
         </div>
       </section>
       <section className="panel info-panel" aria-live="polite">
-        <div className="card-header"><div><h2>Before and after</h2><p>Compare metrics on the reserved validation set.</p></div></div>
+        <div className="card-header"><div><h2>Validation scores</h2></div></div>
         {result ? <>
-          <div className="table-scroll"><table><thead><tr><th>Metric</th><th>Baseline</th><th>Updated</th></tr></thead><tbody>
+          <div className="table-scroll"><table><thead><tr><th>Metric</th><th>Before retraining</th><th>After retraining</th></tr></thead><tbody>
             <tr><td>Macro-F1</td><td>{percent(result.before.macroF1)}</td><td>{percent(result.after.macroF1)}</td></tr>
             <tr><td>Balanced accuracy</td><td>{percent(result.before.balancedAccuracy)}</td><td>{percent(result.after.balancedAccuracy)}</td></tr>
             {classCodes.map((code, index) => <tr key={code}><td>{code} recall</td><td>{percent(result.before.recall[index])}</td><td>{percent(result.after.recall[index])}</td></tr>)}
@@ -115,7 +115,7 @@ export function RetrainTab({ service, onActivated }: { service?: Health; onActiv
           <button type="button" className="secondary activate" disabled={active || Boolean(busy)} onClick={() => void apply()}>
             {active ? "Checkpoint active" : "Activate checkpoint"}
           </button>
-        </> : <div className="wave-empty retrain-empty"><FlaskConical size={28} /><span>Metrics will appear after an experiment runs.</span></div>}
+        </> : <div className="wave-empty retrain-empty"><FlaskConical size={28} /><span>Run retraining to compare scores.</span></div>}
       </section>
     </div>
   </>;

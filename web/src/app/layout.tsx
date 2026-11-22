@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "CardioTrace | ECG Research Lab",
-  description: "Explore single-beat ECG classification, dataset findings, and model benchmarks.",
+  description: "Classify ECG beats in your browser and compare six models on held-out test data.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

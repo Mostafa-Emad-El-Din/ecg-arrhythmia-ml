@@ -2,23 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { BarChart3, Boxes, Database, Layers } from "lucide-react";
-import { classCodes, classColors, classNames, errorMessage, getAsset, percent, type Dataset } from "@/lib/ecg";
+import { classCodes, classColors, classNames, getAsset, percent, type Dataset } from "@/lib/ecg";
 
 const figures = [
-  ["01_class_distribution", "Class distribution", "Linear and log scales show how heavily the dataset favors normal beats."],
-  ["02_mean_waveforms_by_class", "Waveform morphology", "Mean amplitude and one standard deviation for each AAMI class."],
+  ["01_class_distribution", "Class distribution", "Beat counts by class on linear and log scales."],
+  ["02_mean_waveforms_by_class", "Average waveforms", "Mean amplitude and one standard deviation for each AAMI class."],
   ["03_feature_correlation_heatmap", "Feature correlations", "Pearson correlations among 15 time-domain and wavelet features."],
-  ["04_pca_tsne_embeddings", "Feature embeddings", "PCA and t-SNE projections of a stratified 5,000-beat training sample."],
-  ["05_denoising_comparison", "Wavelet denoising", "A noisy example before and after db4 soft-thresholding."],
-  ["06_rf_feature_importance", "Random Forest importance", "The 20 highest-ranked features from the fitted ensemble."],
-  ["07_xgb_feature_importance", "XGBoost importance", "The 20 highest-ranked features from the fitted gradient-boosted model."],
+  ["04_pca_tsne_embeddings", "PCA and t-SNE", "Projections of a stratified sample of 5,000 training beats."],
+  ["05_denoising_comparison", "Wavelet denoising", "The same beat before and after db4 soft-thresholding."],
+  ["06_rf_feature_importance", "Random Forest importance", "Top 20 features by importance."],
+  ["07_xgb_feature_importance", "XGBoost importance", "Top 20 features by importance."],
 ];
 
 export function EdaInsightsTab() {
   const [dataset, setDataset] = useState<Dataset>();
   const [error, setError] = useState("");
   useEffect(() => {
-    getAsset<Dataset>("/reports/dataset.json").then(setDataset).catch((reason) => setError(errorMessage(reason)));
+    getAsset<Dataset>("/reports/dataset.json").then(setDataset).catch(() => setError("Couldn’t load the dataset summary. Refresh to try again."));
   }, []);
 
   if (error) return <div className="panel state-panel" role="alert">{error}</div>;
@@ -28,8 +28,8 @@ export function EdaInsightsTab() {
   const test = total(dataset.test);
   const number = new Intl.NumberFormat("en");
   const stats = [
-    { label: "Training split", value: number.format(train), icon: Database },
-    { label: "Held-out test split", value: number.format(test), icon: Boxes },
+    { label: "Training beats", value: number.format(train), icon: Database },
+    { label: "Held-out test beats", value: number.format(test), icon: Boxes },
     { label: "AAMI classes", value: classCodes.length, icon: Layers },
     { label: "Samples per beat", value: dataset.samplesPerBeat, icon: BarChart3 },
   ];
@@ -39,7 +39,7 @@ export function EdaInsightsTab() {
       <section className="panel stat" key={label}><Icon size={18} /><span>{label}</span><strong>{value}</strong></section>)}</div>
     <section className="panel info-panel">
       <div className="card-header"><div><h2>Class balance</h2>
-        <p>Normal beats represent {percent(dataset.train[0] / train)} of the supplied training split. Fusion beats represent {percent(dataset.train[3] / train)}.</p></div></div>
+        <p>Normal beats make up {percent(dataset.train[0] / train)} of the training split. Fusion beats make up {percent(dataset.train[3] / train)}.</p></div></div>
       <div className="table-scroll"><table><thead><tr><th>AAMI class</th><th>Training beats</th><th>Test beats</th><th>Training share</th></tr></thead>
         <tbody>{classCodes.map((code, i) => <tr key={code}>
           <td><span className="table-class"><i style={{ background: classColors[i] }} />{code} · {classNames[i]}</span></td>
@@ -54,6 +54,6 @@ export function EdaInsightsTab() {
         <img src={"/reports/figures/" + file + ".png"} loading="lazy" alt={title} />
       </a>
     </figure>)}</div>
-    <p className="runtime-note"><Database size={15} /> ECG Heartbeat Categorization Dataset · <a href="https://www.kaggle.com/datasets/shayanfazeli/heartbeat">Kaggle dataset</a></p>
+    <p className="runtime-note"><Database size={15} /> <a href="https://www.kaggle.com/datasets/shayanfazeli/heartbeat">ECG Heartbeat Categorization Dataset on Kaggle</a></p>
   </>;
 }

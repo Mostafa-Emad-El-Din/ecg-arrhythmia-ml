@@ -9,10 +9,10 @@ import { RetrainTab } from "@/components/RetrainTab";
 import { apiUrl, health, type Health } from "@/lib/api";
 
 const tabs = [
-  { id: "analyzer", title: "Live analyzer", icon: Activity, subtitle: "Inspect a heartbeat waveform and classify it into one of five AAMI beat categories." },
-  { id: "dataset", title: "Dataset insights", icon: Database, subtitle: "Explore heartbeat distributions, signal morphology, and engineered features." },
-  { id: "benchmark", title: "Model benchmark", icon: BarChart3, subtitle: "Compare classification performance, CPU latency, and robustness across six models." },
-  { id: "retrain", title: "Retraining", icon: FlaskConical, subtitle: "Fine-tune a checkpoint and compare its performance on a reserved validation set." },
+  { id: "analyzer", title: "ECG analyzer", icon: Activity },
+  { id: "dataset", title: "Dataset", icon: Database },
+  { id: "benchmark", title: "Benchmarks", icon: BarChart3 },
+  { id: "retrain", title: "Retraining", icon: FlaskConical },
 ] as const;
 
 export default function Home() {
@@ -28,7 +28,7 @@ export default function Home() {
       <div className="topbar frame">
         <a className="brand" href="/" aria-label="CardioTrace home">
           <span className="brand-icon"><Activity size={23} strokeWidth={2.5} /></span>
-          <span><strong>Cardio<span>Trace</span></strong><small>ECG RESEARCH LAB</small></span>
+          <strong>Cardio<span>Trace</span></strong>
         </a>
         <span className="runtime-status"><Radio size={15} />{service ? "API connected" : "Browser inference"}</span>
       </div>
@@ -39,14 +39,14 @@ export default function Home() {
     </header>
     <main className="frame main">
       <div className="page-head">
-        <div><h1>{tab.title}</h1><p>{tab.subtitle}</p></div>
+        <h1>{tab.title}</h1>
         {selected === "analyzer" && <span className="signal-spec"><Activity size={16} /> Single-lead ECG <span /> 125 Hz</span>}
       </div>
       <div hidden={selected !== "analyzer"}><LiveAnalyzerTab service={service} /></div>
       {selected === "dataset" && <EdaInsightsTab />}
       {selected === "benchmark" && <BenchmarkTab />}
       {selected === "retrain" && <RetrainTab service={service} onActivated={() => void health().then(setService).catch(() => {})} />}
-      <footer><span>CardioTrace · Machine learning coursework</span><span>For research and education only</span></footer>
+      <footer>For research and education only</footer>
     </main>
   </div>;
 }
