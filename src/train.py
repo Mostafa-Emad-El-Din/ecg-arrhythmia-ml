@@ -3,7 +3,6 @@ import copy
 import hashlib
 import json
 import random
-import shutil
 from time import perf_counter
 
 import joblib
@@ -14,10 +13,10 @@ from sklearn.model_selection import train_test_split
 from torch import nn
 from torch.utils.data import DataLoader
 
-from .config import LENGTH, MODELS, PROCESSED, PUBLIC, RAW, SEED, normalize
+from .config import MODELS, PROCESSED, RAW, SEED, normalize
 from .data_loader import read_beats, split_train, tensor_dataset
 from .models_classical import build_model
-from .models_deep import DEEP_MODELS, load_deep
+from .models_deep import DEEP_MODELS
 from .preprocessing import class_weights, extract_ecg_features
 
 
@@ -80,28 +79,6 @@ def fit_deep(model, train_x, train_y, val_x, val_y, epochs, *, lr=0.001, device=
     return model.cpu().eval()
 
 
-def export_onnx(model):
-    class Probabilities(nn.Module):
-        def __init__(self, classifier):
-            super().__init__()
-            self.classifier = classifier
-
-        def forward(self, samples):
-            context, attention = self.classifier.encode(samples)
-            probabilities = torch.softmax(self.classifier.head(context), dim=-1)
-            return probabilities, attention.squeeze(-1)
-
-    target = MODELS / "hybrid_cnn_bilstm.onnx"
-    # Export a fixed one-beat graph for predictable CPU and WASM execution.
-    torch.onnx.export(
-        Probabilities(model.eval()), torch.zeros(1, 1, LENGTH), target,
-        input_names=["signal"], output_names=["probabilities", "attention"], opset_version=17, dynamo=False,
-    )
-    public = PUBLIC / "models"
-    public.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(target, public / target.name)
-
-
 def feature_splits(x, val_x, suffix):
     PROCESSED.mkdir(parents=True, exist_ok=True)
     path = PROCESSED / f"mitbih_features_{suffix}.npz"
@@ -161,13 +138,15 @@ def main():
         model = fit_deep(constructor(), x, y, val_x, val_y, epochs, device=device)
         timings[name] = perf_counter() - started
         torch.save(model.state_dict(), MODELS / f"{name}.pt")
-    export_onnx(load_deep("hybrid", MODELS / "hybrid.pt"))
+    from .export_browser import export_browser_models
+
+    export_browser_models()
     (MODELS / "training.json").write_text(json.dumps({
         "mode": tag, "train_rows": len(y), "validation_rows": len(val_y), "epoch_limit": epochs,
         "device": device, "seconds": timings,
         "svm": "exact RBF" if args.fast_dev_run or args.svm_exact else "Nyström RBF approximation",
     }, indent=2), encoding="utf-8")
-    print("Exported hybrid ONNX and six checkpoints.", flush=True)
+    print("Saved six checkpoints and exported all browser models.", flush=True)
 
 
 if __name__ == "__main__":

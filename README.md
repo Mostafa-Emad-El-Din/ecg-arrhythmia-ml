@@ -1,12 +1,12 @@
 # CardioTrace · ECG Research Lab
 
-CardioTrace classifies single-lead ECG heartbeat segments into the five AAMI beat categories. The Next.js dashboard runs its hybrid CNN–BiLSTM in the browser through ONNX Runtime. An optional FastAPI service adds six-model selection, db4 denoising, Grad-CAM or gradient saliency, and incremental checkpoint training.
+CardioTrace classifies single-lead ECG heartbeat segments into the five AAMI beat categories. The Next.js dashboard runs all six models in the browser through ONNX Runtime. An optional FastAPI service adds db4 denoising, Grad-CAM or gradient saliency, and incremental checkpoint training.
 
 This repository supports coursework and research. The waveform classifier is for research and education only. The downloadable Kaggle CSVs do not expose record or patient IDs, so the packaged split cannot establish patient-independent generalization. PTB transfer is a separate binary benchmark.
 
 ## Run the frontend
 
-Use Node.js 22 or newer. The deployed assets include the trained ONNX model, generated dataset plots, sample CSVs, and benchmark results.
+Use Node.js 22 or newer. The deployed assets include the six trained ONNX models, generated dataset plots, sample CSVs, and benchmark results.
 
 ```sh
 cd web
@@ -36,7 +36,7 @@ python -m pytest -q
 
 For expanded training and full test evaluation, run `python -m src.train --full` and `python -m src.evaluate`. Supply `--epochs` to change the deep training limit. Full training defaults to a Nyström approximation for the RBF SVM. Add `--svm-exact` to fit an exact kernel on a stratified subset.
 
-Fitted weights go to `models/`. The dashboard assets are synchronized to `web/public/`. The benchmark JSON records the training mode. The CSV summarizes measured metrics. The notebook at `notebooks/01_eda_and_experiments.ipynb` opens the saved figures and tables.
+Fitted weights go to `models/`, and training exports the browser models to `web/public/models/`. To rebuild the browser models from existing checkpoints, run `python -m src.export_browser`. The benchmark JSON records the training mode. The CSV summarizes measured metrics. The notebook at `notebooks/01_eda_and_experiments.ipynb` opens the saved figures and tables.
 
 ## Run the FastAPI service
 
@@ -52,7 +52,7 @@ For Docker, use `docker build -f backend/Dockerfile -t cardiotrace-api .` from t
 
 ## Deploy
 
-Set the Vercel project Root Directory to `web`. For a CLI deployment, link the configured project and run `npx vercel deploy --prod` from the repository root. Vercel builds the dashboard and copies the WASM runtime from its pinned npm package. Browser inference works with no API URL. If you host FastAPI separately, set the frontend variable `NEXT_PUBLIC_API_URL` in Vercel and rebuild.
+Set the Vercel project Root Directory to `web`. For a CLI deployment, link the configured project and run `npx vercel deploy --prod` from the repository root. Vercel builds the dashboard and copies the WASM runtime from its pinned npm package. All six browser models work with no API URL. Each model downloads the first time you run it. If you host FastAPI separately, set the frontend variable `NEXT_PUBLIC_API_URL` in Vercel and rebuild.
 
 ## Evaluation design
 

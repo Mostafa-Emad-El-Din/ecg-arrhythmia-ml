@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Activity, ChevronLeft, ChevronRight, Cpu, Download, FileUp, ListFilter, Play, Waves } from "lucide-react";
 import { apiBatch, apiPredict, type Health } from "@/lib/api";
 import { classCodes, classColors, classNames, errorMessage, getAsset, models, parseCsv, percent, type Model, type Prediction } from "@/lib/ecg";
-import { predictBrowser } from "@/lib/onnxFallback";
+import { prepareBrowserModel } from "@/lib/onnxFallback";
 import { Waveform } from "./Waveform";
 
 type Source = { rows: number[][]; name: string; sample: boolean };
@@ -34,6 +34,7 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
   const result = single?.row === selected ? single.data : predictions[selected];
   const current = result?.waveform ?? source?.rows[selected];
   const usingApi = Boolean(service?.models.includes(model));
+  const applyDenoising = denoise && usingApi;
   const canRun = Boolean(current) && !working;
 
   function reset() {
@@ -70,18 +71,23 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
 
   async function run(batch: boolean) {
     if (!source) return;
-    setWorking(batch ? "Classifying beats…" : "Classifying beat…");
+    const { rows } = source;
+    const workingLabel = batch ? "Classifying beats…" : "Classifying beat…";
+    setWorking(workingLabel);
     setError("");
     async function useBrowser() {
-      setRuntime("Browser · ONNX");
+      setWorking("Loading " + models[model] + "…");
+      const predict = await prepareBrowserModel(model);
+      setWorking(workingLabel);
       if (batch) {
         const results = [];
-        for (const beat of source!.rows) results.push(await predictBrowser(beat));
+        for (const beat of rows) results.push(await predict(beat));
         setPredictions(results);
         setSingle(undefined);
       } else {
-        setSingle({ row: selected, data: await predictBrowser(source!.rows[selected]) });
+        setSingle({ row: selected, data: await predict(rows[selected]) });
       }
+      setRuntime("Browser · ONNX");
     }
     try {
       if (!usingApi) {
@@ -89,14 +95,14 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
       } else {
         try {
           if (batch) {
-            setPredictions(await apiBatch(source.rows, model, denoise));
+            setPredictions(await apiBatch(rows, model, applyDenoising));
             setSingle(undefined);
           } else {
-            setSingle({ row: selected, data: await apiPredict(source.rows[selected], model, denoise) });
+            setSingle({ row: selected, data: await apiPredict(rows[selected], model, applyDenoising) });
           }
           setRuntime("FastAPI · CPU");
         } catch (reason) {
-          if (model !== "hybrid" || denoise) throw reason;
+          if (applyDenoising) throw reason;
           await useBrowser();
         }
       }
@@ -132,12 +138,11 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
       </div>
       <label className="field model-select"><span className="label">Model</span>
         <select disabled={Boolean(working)} value={model} onChange={(event) => { setModel(event.target.value as Model); reset(); }}>
-          {Object.entries(models).map(([id, name]) => <option key={id} value={id}
-            disabled={id !== "hybrid" && !service?.models.includes(id as Model)}>{name}</option>)}
+          {Object.entries(models).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>
       <label className="field denoise-field"><span className="label">Denoising</span>
-        <span className="switch-line"><input type="checkbox" checked={denoise} disabled={!usingApi || Boolean(working)}
+        <span className="switch-line"><input type="checkbox" checked={applyDenoising} disabled={!usingApi || Boolean(working)}
           onChange={(event) => { setDenoise(event.target.checked); reset(); }} /><span>db4 filter</span></span>
       </label>
       <button className="primary analyze" type="button" disabled={!canRun} onClick={() => void run(false)}><Play size={16} fill="currentColor" />{working || "Classify beat"}</button>
@@ -197,6 +202,6 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
         </table></div>
       </>}
     </section>}
-    {!service && <p className="runtime-note"><Cpu size={15} /> Connect FastAPI to switch models, use the db4 filter, or view Grad-CAM.</p>}
+    {!service && <p className="runtime-note"><Cpu size={15} /> FastAPI adds db4 denoising and Grad-CAM.</p>}
   </>;
 }
