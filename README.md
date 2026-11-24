@@ -16,6 +16,8 @@ npm run dev
 
 Open [the local dashboard](http://localhost:3000). CSV input uses 187 comma-separated numeric samples per row, with no header. The analyzer accepts at most 1,000 beats in a file. An experiment CSV adds one integer label per row and accepts 10–2,000 beats. The labels are 0 / N (normal), 1 / S (supraventricular ectopic), 2 / V (ventricular ectopic), 3 / F (fusion), and 4 / Q (unclassifiable or paced).
 
+To test **Upload image**, save the [example ECG strip](web/public/samples/sample_ecg_strip.png) and enter **0.416** seconds. Click **Load beat**, check the extracted waveform, and click **Classify beat**. Use a PNG or JPEG cropped to one complete beat, with a dark trace on a light background and a known duration across the crop. The browser reads the image locally. The example is a rendering of a sample beat, and the benchmark is based on digital waveforms.
+
 ## Reproduce training and analysis
 
 Use Python 3.12. Create a virtual environment, activate it, and install the requirements.

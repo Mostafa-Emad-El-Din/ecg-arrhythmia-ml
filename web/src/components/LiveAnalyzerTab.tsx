@@ -4,10 +4,11 @@ import { useEffect, useId, useState } from "react";
 import { Activity, ChevronLeft, ChevronRight, Cpu, Download, FileUp, ListFilter, Play, Waves } from "lucide-react";
 import { apiBatch, apiPredict, type Health } from "@/lib/api";
 import { classCodes, classColors, classNames, errorMessage, getAsset, models, parseCsv, percent, type Model, type Prediction } from "@/lib/ecg";
+import { maxStripSeconds, minStripSeconds, readImageBeat } from "@/lib/ecgImage";
 import { prepareBrowserModel } from "@/lib/onnxFallback";
 import { Waveform } from "./Waveform";
 
-type Source = { rows: number[][]; name: string; sample: boolean };
+type Source = { rows: number[][]; name: string; kind: "sample" | "csv" | "image" };
 const samplePath = "/samples/sample_inference_beats.csv";
 
 export function LiveAnalyzerTab({ service }: { service?: Health }) {
@@ -22,11 +23,17 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
   const [working, setWorking] = useState("");
   const [filter, setFilter] = useState("all");
   const inputId = useId();
+  const imageId = useId();
+  const [image, setImage] = useState<File>();
+  const [duration, setDuration] = useState("");
 
   useEffect(() => {
     let mounted = true;
     getAsset<string>(samplePath, "text").then((csv) => {
-      if (mounted) setSource({ rows: parseCsv(csv), name: "MIT-BIH samples", sample: true });
+      if (mounted) {
+        const sample: Source = { rows: parseCsv(csv), name: "MIT-BIH samples", kind: "sample" };
+        setSource((existing) => existing ?? sample);
+      }
     }).catch(() => {});
     return () => { mounted = false; };
   }, []);
@@ -45,6 +52,7 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
 
   function chooseSource(next: Source) {
     setSource(next);
+    setImage(undefined);
     setSelected(0);
     setFilter("all");
     reset();
@@ -54,7 +62,7 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
     if (!file) return;
     try {
       if (file.size > 4 * 1024 * 1024) throw new Error("Choose a CSV no larger than 4 MiB.");
-      chooseSource({ rows: parseCsv(await file.text()), name: file.name, sample: false });
+      chooseSource({ rows: parseCsv(await file.text()), name: file.name, kind: "csv" });
     } catch (reason) {
       setError(errorMessage(reason));
     }
@@ -63,9 +71,23 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
   async function loadSamples() {
     try {
       const csv = await getAsset<string>(samplePath, "text");
-      chooseSource({ rows: parseCsv(csv), name: "MIT-BIH samples", sample: true });
+      chooseSource({ rows: parseCsv(csv), name: "MIT-BIH samples", kind: "sample" });
     } catch (reason) {
       setError(errorMessage(reason));
+    }
+  }
+
+  async function loadImage() {
+    if (!image) return;
+    setWorking("Reading image…");
+    setError("");
+    try {
+      const beat = await readImageBeat(image, Number(duration));
+      chooseSource({ rows: [beat], name: image.name, kind: "image" });
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setWorking("");
     }
   }
 
@@ -134,6 +156,13 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
           <label className={"secondary upload" + (working ? " disabled" : "")} htmlFor={inputId}><FileUp size={16} /> Upload CSV</label>
           <input id={inputId} className="file-input" type="file" accept=".csv,text/csv" aria-describedby={inputId + "-hint"} disabled={Boolean(working)}
             onChange={(event) => { void readUpload(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
+          <label className={"secondary upload" + (working ? " disabled" : "")} htmlFor={imageId}><FileUp size={16} /> Upload image</label>
+          <input id={imageId} className="file-input" type="file" accept="image/png,image/jpeg" disabled={Boolean(working)}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) { setImage(file); setDuration(""); setError(""); }
+              event.currentTarget.value = "";
+            }} />
         </div>
       </div>
       <label className="field model-select"><span className="label">Model</span>
@@ -149,6 +178,17 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
       <p className="input-hint" id={inputId + "-hint"}>Use one beat per CSV row with 187 samples and no header.</p>
       {error && <p className="error span-all" role="alert">{error}</p>}
     </section>
+    {image && <form className="panel image-import" onSubmit={(event) => { event.preventDefault(); void loadImage(); }}>
+      <p>Use a cropped PNG or JPEG of one complete beat with a dark trace on a light background.</p>
+      <div className="image-import-actions">
+        <label className="field"><span className="label">Crop duration (seconds)</span>
+          <input type="number" min={minStripSeconds} max={maxStripSeconds} step="0.001" required
+            value={duration} disabled={Boolean(working)} onChange={(event) => setDuration(event.target.value)} />
+        </label>
+        <button className="secondary" type="submit" disabled={Boolean(working)}>Load beat</button>
+        <button className="secondary" type="button" disabled={Boolean(working)} onClick={() => { setImage(undefined); setError(""); }}>Cancel</button>
+      </div>
+    </form>}
     <div className="analysis-grid">
       <section className="panel wave-card">
         <div className="card-header">
@@ -183,7 +223,7 @@ export function LiveAnalyzerTab({ service }: { service?: Health }) {
           <strong>{result.latencyMs.toFixed(1)} ms</strong></div>}
       </section>
     </div>
-    {source && !source.sample && <section className="panel batch">
+    {source?.kind === "csv" && <section className="panel batch">
       <div className="card-header">
         <div><h2>Batch results</h2><p>{source.rows.length} beats in {source.name}</p></div>
         <div className="button-row">
