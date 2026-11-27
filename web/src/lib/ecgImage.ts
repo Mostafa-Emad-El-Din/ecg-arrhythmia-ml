@@ -3,6 +3,37 @@ import { beatLength, sampleRate } from "./ecg";
 export const minStripSeconds = 0.2;
 export const maxStripSeconds = beatLength / sampleRate;
 
+type Run = {
+  center: number;
+  weight: number;
+};
+
+function luminance(r: number, g: number, b: number) {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+function estimateBackground(data: Uint8ClampedArray, width: number, height: number) {
+  const samples: number[] = [];
+  const stepX = Math.max(1, Math.floor(width / 64));
+  const stepY = Math.max(1, Math.floor(height / 32));
+  let minLuma = 255;
+
+  for (let y = 0; y < height; y += stepY) {
+    for (let x = 0; x < width; x += stepX) {
+      const offset = (y * width + x) * 4;
+      if (data[offset + 3] < 180) continue;
+      const luma = luminance(data[offset], data[offset + 1], data[offset + 2]);
+      samples.push(luma);
+      if (luma < minLuma) minLuma = luma;
+    }
+  }
+
+  if (!samples.length) return { bgLuma: 255, minLuma: 0 };
+  samples.sort((a, b) => a - b);
+  const bgLuma = samples[Math.floor(samples.length * 0.85)];
+  return { bgLuma, minLuma };
+}
+
 export function extractImageBeat(image: ImageData, duration: number): number[] {
   if (!Number.isFinite(duration) || duration < minStripSeconds || duration > maxStripSeconds) {
     throw new Error("Enter a duration between 0.2 and 1.496 seconds.");
@@ -14,51 +45,111 @@ export function extractImageBeat(image: ImageData, duration: number): number[] {
     throw new Error("Use a larger crop with a clear ECG trace.");
   }
 
-  const trace: number[] = [];
-  const maxGap = Math.max(2, Math.floor(width * 0.03));
-  const maxSeparation = Math.max(3, Math.floor(height * 0.02));
   const unreadable = "Couldn’t follow one ECG trace. Crop a single dark beat on a light background.";
-  let previous = -1;
+  const { bgLuma, minLuma } = estimateBackground(data, width, height);
+  const contrastThreshold = Math.max(35, Math.min(95, (bgLuma - minLuma) * 0.32));
+  const maxBarHeight = Math.max(8, Math.floor(height * 0.65));
+
+  const columns: (number | undefined)[] = Array(width).fill(undefined);
+  let prevY: number | undefined;
+  let firstX = -1;
+  let lastX = -1;
   let found = 0;
 
   for (let x = 0; x < width; x++) {
-    let top = -1;
-    let bottom = -1;
-    let split = false;
-    for (let y = 0; y < height; y++) {
+    const runs: Run[] = [];
+    let y = 0;
+
+    while (y < height) {
       const offset = (y * width + x) * 4;
-      const high = Math.max(data[offset], data[offset + 1], data[offset + 2]);
-      const low = Math.min(data[offset], data[offset + 1], data[offset + 2]);
-      if (data[offset + 3] < 220 || high > 150 || high - low > 35) continue;
-      if (top === -1) top = y;
-      if (bottom !== -1 && y - bottom > maxSeparation) split = true;
-      bottom = y;
+      const contrast = data[offset + 3] < 180
+        ? 0
+        : bgLuma - luminance(data[offset], data[offset + 1], data[offset + 2]);
+
+      if (contrast < contrastThreshold) {
+        y++;
+        continue;
+      }
+
+      const start = y;
+      let weightedY = 0;
+      let totalWeight = 0;
+      while (y < height) {
+        const curOffset = (y * width + x) * 4;
+        const curContrast = data[curOffset + 3] < 180
+          ? 0
+          : bgLuma - luminance(data[curOffset], data[curOffset + 1], data[curOffset + 2]);
+        if (curContrast < contrastThreshold) break;
+        weightedY += ((height - 1) - y) * curContrast;
+        totalWeight += curContrast;
+        y++;
+      }
+
+      const span = y - start;
+      if (span <= maxBarHeight && totalWeight > 0) {
+        runs.push({ center: weightedY / totalWeight, weight: totalWeight });
+      }
     }
-    if (top === -1 || split) continue;
-    const center = (height - 1) - (top + bottom) / 2;
-    if (x - previous - 1 > maxGap) throw new Error(unreadable);
-    for (let index = previous + 1; index < x; index++) {
-      trace[index] = previous === -1
-        ? center
-        : trace[previous] + (center - trace[previous]) * (index - previous) / (x - previous);
+
+    if (!runs.length) continue;
+
+    let chosen = runs[0];
+    if (runs.length > 1) {
+      let bestScore = -Infinity;
+      for (const run of runs) {
+        const proximity = prevY === undefined
+          ? 0
+          : -Math.abs(run.center - prevY) * 1.5;
+        const score = run.weight + proximity;
+        if (score > bestScore) {
+          bestScore = score;
+          chosen = run;
+        }
+      }
     }
-    trace[x] = center;
-    previous = x;
+
+    columns[x] = chosen.center;
+    prevY = chosen.center;
+    if (firstX === -1) firstX = x;
+    lastX = x;
     found++;
   }
 
-  if (found < width * 0.9 || width - previous - 1 > maxGap) throw new Error(unreadable);
-  while (trace.length < width) trace.push(trace[previous]);
+  const activeWidth = lastX - firstX + 1;
+  if (firstX === -1 || activeWidth < Math.max(20, sampleCount * 0.4) || found < activeWidth * 0.5) {
+    throw new Error(unreadable);
+  }
+
+  // Fill any small internal gaps linearly across [firstX, lastX]
+  const trace: number[] = [];
+  let prevIdx = -1;
+  for (let x = firstX; x <= lastX; x++) {
+    const val = columns[x];
+    if (val === undefined) continue;
+    const localIdx = x - firstX;
+    if (prevIdx === -1) {
+      for (let i = 0; i <= localIdx; i++) trace[i] = val;
+    } else {
+      const prevVal = trace[prevIdx];
+      for (let i = prevIdx + 1; i <= localIdx; i++) {
+        trace[i] = prevVal + ((val - prevVal) * (i - prevIdx)) / (localIdx - prevIdx);
+      }
+    }
+    prevIdx = localIdx;
+  }
+
   const minimum = Math.min(...trace);
   const range = Math.max(...trace) - minimum;
   if (range < Math.max(6, height * 0.04)) throw new Error(unreadable);
 
   // Sample real elapsed time, then zero-pad the single beat as in the training data.
   const beat = Array<number>(beatLength).fill(0);
+  const traceLen = trace.length;
   for (let index = 0; index < sampleCount; index++) {
-    const position = index * (width - 1) / (duration * sampleRate);
+    const position = (index * (traceLen - 1)) / (duration * sampleRate);
     const left = Math.floor(position);
-    const amplitude = trace[left] + (trace[Math.ceil(position)] - trace[left]) * (position - left);
+    const right = Math.min(traceLen - 1, Math.ceil(position));
+    const amplitude = trace[left] + (trace[right] - trace[left]) * (position - left);
     beat[index] = (amplitude - minimum) / range;
   }
   return beat;
