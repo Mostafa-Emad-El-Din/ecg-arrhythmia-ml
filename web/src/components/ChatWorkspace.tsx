@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  CaretDown,
   CaretLeft,
   CaretRight,
+  Check,
   CheckCircle,
   Cpu,
   DownloadSimple,
@@ -288,6 +290,97 @@ function SessionCard({
   );
 }
 
+function ModelSelector({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: Model;
+  disabled: boolean;
+  onChange: (model: Model) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="model-picker-wrap" ref={containerRef}>
+      {open && (
+        <div className="model-menu" role="listbox" aria-label="Select classification model">
+          {Object.entries(models).map(([id, label]) => {
+            const active = id === value;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="option"
+                aria-selected={active}
+                className={`model-option ${active ? "active" : ""}`}
+                onClick={() => {
+                  onChange(id as Model);
+                  setOpen(false);
+                  buttonRef.current?.focus();
+                }}
+              >
+                <span>{label}</span>
+                {active && <Check size={14} weight="bold" className="model-check" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <button
+        ref={buttonRef}
+        type="button"
+        className="model-picker-btn"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Select classification model"
+        disabled={disabled}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <Cpu size={15} className="model-picker-icon" aria-hidden="true" />
+        <span>{models[value]}</span>
+        <CaretDown
+          size={14}
+          className={`model-caret ${open ? "open" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+  );
+}
+
 export function ChatWorkspace({
   service,
   sessions,
@@ -303,6 +396,7 @@ export function ChatWorkspace({
   const [model, setModel] = useState<Model>("hybrid");
   const [denoise, setDenoise] = useState(false);
   const [staged, setStaged] = useState<StagedInput | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [duration, setDuration] = useState("0.416");
   const [rotation, setRotation] = useState("0");
   const [working, setWorking] = useState("");
@@ -311,10 +405,21 @@ export function ChatWorkspace({
   const csvInputId = useId();
   const imageInputId = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const stagedImageFile = staged?.kind === "image" ? staged.file : null;
 
   useEffect(() => {
     setGreeting(getGreeting());
   }, []);
+
+  useEffect(() => {
+    if (!stagedImageFile) {
+      setPreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(stagedImageFile);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [stagedImageFile]);
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) ?? null;
   const usingApi = Boolean(service?.models.includes(model));
@@ -436,7 +541,7 @@ export function ChatWorkspace({
             </div>
             <h1 className="heading-3 greeting-title">{greeting}. Ready to inspect an ECG.</h1>
             <p className="body-3 greeting-copy">
-              Upload a 187 sample CSV or a cropped heartbeat image, choose one of six models, and get an instant classification with waveform reasoning.
+              Upload an ECG recording or heartbeat image, choose a model, and get an instant classification.
             </p>
 
             <div className="option-cards">
@@ -497,52 +602,78 @@ export function ChatWorkspace({
           {staged && (
             <div className="staged-bar">
               <div className="staged-file">
-                {staged.kind === "image" ? <ImageSquare size={16} /> : <FileCsv size={16} />}
-                <span className="body-5">{staged.name}</span>
-                <span className="caption-5">
-                  {staged.kind === "image"
-                    ? "Image strip"
-                    : `${staged.rows.length} ${staged.rows.length === 1 ? "beat" : "beats"}`}
-                </span>
+                {staged.kind === "image" ? (
+                  previewUrl ? (
+                    // Local object URL preview of the user's selected ECG strip image.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={previewUrl} alt={staged.name} className="staged-thumb" />
+                  ) : (
+                    <span className="staged-icon-box" aria-hidden="true">
+                      <ImageSquare size={18} />
+                    </span>
+                  )
+                ) : (
+                  <span className="staged-icon-box" aria-hidden="true">
+                    <FileCsv size={18} />
+                  </span>
+                )}
+
+                <div className="staged-meta">
+                  <span className="body-5 staged-name" title={staged.name}>
+                    {staged.name}
+                  </span>
+                  <span className="staged-badge">
+                    {staged.kind === "image"
+                      ? "Image strip"
+                      : `${staged.rows.length} ${staged.rows.length === 1 ? "beat" : "beats"}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="staged-actions">
+                {staged.kind === "image" && (
+                  <>
+                    <div className="image-params">
+                      <label className="duration-inline">
+                        <span className="caption-4 duration-label">Crop duration (s)</span>
+                        <input
+                          type="number"
+                          min={minStripSeconds}
+                          max={maxStripSeconds}
+                          step="0.001"
+                          value={duration}
+                          disabled={Boolean(working)}
+                          onChange={(event) => setDuration(event.target.value)}
+                        />
+                      </label>
+                      <label className="duration-inline">
+                        <span className="caption-4 duration-label">Image tilt (deg)</span>
+                        <input
+                          type="number"
+                          min="-30"
+                          max="30"
+                          step="0.5"
+                          value={rotation}
+                          disabled={Boolean(working)}
+                          onChange={(event) => setRotation(event.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <span className="staged-divider" aria-hidden="true" />
+                  </>
+                )}
+
                 <button
                   type="button"
                   className="icon-clear"
                   aria-label="Remove attached input"
+                  title="Remove attachment"
                   onClick={() => setStaged(null)}
                   disabled={Boolean(working)}
                 >
-                  <X size={14} />
+                  <X size={14} weight="bold" />
                 </button>
               </div>
-
-              {staged.kind === "image" && (
-                <div className="image-params">
-                  <label className="duration-inline">
-                    <span className="caption-4">Crop duration (s)</span>
-                    <input
-                      type="number"
-                      min={minStripSeconds}
-                      max={maxStripSeconds}
-                      step="0.001"
-                      value={duration}
-                      disabled={Boolean(working)}
-                      onChange={(event) => setDuration(event.target.value)}
-                    />
-                  </label>
-                  <label className="duration-inline">
-                    <span className="caption-4">Image tilt (deg)</span>
-                    <input
-                      type="number"
-                      min="-30"
-                      max="30"
-                      step="0.5"
-                      value={rotation}
-                      disabled={Boolean(working)}
-                      onChange={(event) => setRotation(event.target.value)}
-                    />
-                  </label>
-                </div>
-              )}
             </div>
           )}
 
@@ -590,21 +721,11 @@ export function ChatWorkspace({
             </div>
 
             <div className="composer-model-run">
-              <label className="model-picker">
-                <Cpu size={15} />
-                <select
-                  aria-label="Select classification model"
-                  value={model}
-                  disabled={Boolean(working)}
-                  onChange={(event) => setModel(event.target.value as Model)}
-                >
-                  {Object.entries(models).map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <ModelSelector
+                value={model}
+                disabled={Boolean(working)}
+                onChange={setModel}
+              />
 
               {usingApi && (
                 <label className="denoise-pill">

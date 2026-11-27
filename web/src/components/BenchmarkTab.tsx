@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowsDownUp, ChartBar, Gauge, Timer } from "@phosphor-icons/react";
 import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { classCodes, getAsset, models, percent, type Benchmark, type Model } from "@/lib/ecg";
@@ -23,6 +23,43 @@ function valueOf(row: Row, key: SortKey) {
   if (key === "sRecall") return row.recall[1];
   if (key === "vRecall") return row.recall[2];
   return row[key];
+}
+
+function mixRgb(from: [number, number, number], to: [number, number, number], t: number): string {
+  const clamped = Math.min(1, Math.max(0, t));
+  const r = Math.round(from[0] + (to[0] - from[0]) * clamped);
+  const g = Math.round(from[1] + (to[1] - from[1]) * clamped);
+  const b = Math.round(from[2] + (to[2] - from[2]) * clamped);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function matrixCellStyle(count: number, rowShare: number, isDiagonal: boolean): CSSProperties {
+  if (count === 0) {
+    return { background: "#f7f4f3", color: "#a3a3a3", fontWeight: 400 };
+  }
+
+  if (isDiagonal) {
+    if (rowShare >= 0.5) {
+      return {
+        background: mixRgb([184, 60, 87], [125, 28, 51], (rowShare - 0.5) / 0.5),
+        color: "#ffffff",
+        fontWeight: 700,
+      };
+    }
+    const t = Math.pow(rowShare / 0.5, 0.85);
+    return {
+      background: mixRgb([252, 230, 235], [196, 77, 102], t),
+      color: rowShare >= 0.35 ? "#ffffff" : "#231919",
+      fontWeight: 600,
+    };
+  }
+
+  const intensity = Math.pow(Math.min(1, Math.max(0, rowShare)), 0.6);
+  return {
+    background: mixRgb([252, 241, 228], [212, 104, 42], intensity),
+    color: "#231919",
+    fontWeight: rowShare >= 0.15 ? 600 : 400,
+  };
 }
 
 export function BenchmarkTab() {
@@ -77,18 +114,29 @@ export function BenchmarkTab() {
         </ScatterChart></ResponsiveContainer></div>
       </section>
       <section className="panel info-panel">
-        <div className="card-header"><div><h2>Confusion matrix</h2><p>Brighter cells show a larger share of the actual class.</p></div>
+        <div className="card-header"><div><h2>Confusion matrix</h2><p>Color intensity reflects the share of each actual class.</p></div>
           <select aria-label="Select benchmark model" value={chosen} onChange={(event) => setChosen(event.target.value as Model)}>
             {Object.entries(models).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>
-        <table className="matrix"><caption>Rows show actual classes. Columns show predictions.</caption>
+        <table className="matrix">
           <thead><tr><th scope="col">Actual</th>{classCodes.map((code) => <th scope="col" key={code}>{code}</th>)}</tr></thead>
-          <tbody>{selected.confusion.map((row, r) => <tr key={r}><th scope="row">{classCodes[r]}</th>{row.map((count, c) => {
-            const fraction = count / Math.max(row.reduce((sum, cell) => sum + cell, 0), 1);
-            return <td key={c} title={percent(fraction)} style={{ background: "rgba(196, 77, 102," + (0.06 + fraction * 0.34) + ")" }}>{count.toLocaleString("en")}</td>;
-          })}</tr>)}</tbody>
+          <tbody>{selected.confusion.map((row, r) => {
+            const rowTotal = Math.max(row.reduce((sum, cell) => sum + cell, 0), 1);
+            return <tr key={r}><th scope="row">{classCodes[r]}</th>{row.map((count, c) => {
+              const rowShare = count / rowTotal;
+              return <td key={c} title={percent(rowShare)} style={matrixCellStyle(count, rowShare, r === c)}>{count.toLocaleString("en")}</td>;
+            })}</tr>;
+          })}</tbody>
         </table>
+        <div className="matrix-footer">
+          <p className="matrix-note">Rows show actual classes. Columns show predictions.</p>
+          <div className="matrix-legend" aria-label="Matrix color legend">
+            <span className="matrix-legend-item"><i className="matrix-swatch matrix-swatch-correct" aria-hidden="true" />Correct</span>
+            <span className="matrix-legend-item"><i className="matrix-swatch matrix-swatch-error" aria-hidden="true" />Misclassified</span>
+            <span className="matrix-legend-item"><i className="matrix-swatch matrix-swatch-zero" aria-hidden="true" />Zero</span>
+          </div>
+        </div>
       </section>
       <section className="panel info-panel">
         <div className="card-header"><div><h2>Performance with added noise</h2><p>Macro-F1 after adding Gaussian noise.</p></div></div>
