@@ -22,10 +22,25 @@ import { RetrainTab } from "@/components/RetrainTab";
 import { apiUrl, health, type Health } from "@/lib/api";
 
 const views = [
-  { id: "assistant", title: "ECG Assistant", icon: ChatCircleDots },
-  { id: "dataset", title: "Dataset", icon: Database },
-  { id: "benchmark", title: "Benchmarks", icon: ChartBar },
-  { id: "retrain", title: "Retraining", icon: Flask },
+  { id: "assistant", title: "ECG Assistant", icon: ChatCircleDots, subtitle: "" },
+  {
+    id: "dataset",
+    title: "Dataset",
+    icon: Database,
+    subtitle: "MIT-BIH Arrhythmia overview, class balance, and exploratory figures.",
+  },
+  {
+    id: "benchmark",
+    title: "Benchmarks",
+    icon: ChartBar,
+    subtitle: "Model comparison, CPU latency, and confusion matrices across all six models.",
+  },
+  {
+    id: "retrain",
+    title: "Retraining",
+    icon: Flask,
+    subtitle: "Fine-tune the model locally with custom labeled ECG beats.",
+  },
 ] as const;
 
 type ViewId = (typeof views)[number]["id"];
@@ -43,6 +58,7 @@ export default function Home() {
   }, []);
 
   const currentView = views.find((v) => v.id === selected)!;
+  const CurrentIcon = currentView.icon;
 
   function handleAddSession(session: AnalysisSession) {
     setSessions((prev) => [session, ...prev]);
@@ -230,7 +246,6 @@ export default function Home() {
             >
               <List size={20} />
             </button>
-            <h2 className="title-3">{currentView.title}</h2>
           </div>
 
           <span className="signal-spec caption-4">
@@ -250,7 +265,15 @@ export default function Home() {
           <main className="lab-scroll">
             <div className="lab-frame">
               <div className="lab-head">
-                <h1 className="heading-4">{currentView.title}</h1>
+                <span className="lab-head-icon" aria-hidden="true">
+                  <CurrentIcon size={22} weight="duotone" />
+                </span>
+                <div className="lab-head-text">
+                  <h1 className="heading-4">{currentView.title}</h1>
+                  {currentView.subtitle && (
+                    <p className="body-6 lab-head-subtitle">{currentView.subtitle}</p>
+                  )}
+                </div>
               </div>
               {selected === "dataset" && <EdaInsightsTab />}
               {selected === "benchmark" && <BenchmarkTab />}
