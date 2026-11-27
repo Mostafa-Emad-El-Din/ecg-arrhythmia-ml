@@ -14,6 +14,7 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.config import CLASSES, LENGTH, MODEL_NAMES, MODELS, REPORTS, normalize
+from src.data_loader import read_numeric_csv
 from src.evaluate import load_classifier, model_path, probabilities
 from src.explainability import compute_saliency
 from src.models_deep import load_deep
@@ -61,7 +62,9 @@ def read_csv(file, columns, max_rows):
     if len(raw) > MAX_UPLOAD:
         raise HTTPException(413, detail="CSV exceeds the 4 MiB upload limit.")
     try:
-        csv = pd.read_csv(io.BytesIO(raw), header=None, nrows=max_rows + 1, dtype=np.float32)
+        if b"\x00" in raw:
+            raise ValueError("Unexpected null byte.")
+        csv = read_numeric_csv(io.BytesIO(raw), nrows=max_rows + 1)
         if csv.shape[1] != columns or not 1 <= len(csv) <= max_rows or not np.isfinite(csv.to_numpy()).all():
             raise ValueError()
     except (pd.errors.ParserError, ValueError, UnicodeError) as error:

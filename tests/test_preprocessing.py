@@ -2,8 +2,24 @@ import numpy as np
 import pytest
 
 from src.config import LENGTH, RAW, normalize
+from src.data_loader import load_ptb, read_beats
 from src.preprocessing import FEATURE_NAMES, denoise_ecg_wavelet, extract_ecg_features
 from src.train import training_splits
+
+
+def test_training_csv_rejects_near_integer_label(tmp_path):
+    path = tmp_path / "training.csv"
+    path.write_text(",".join(["0"] * LENGTH + ["1.00000001"]))
+    with pytest.raises(ValueError, match="invalid label"):
+        read_beats(path)
+
+
+def test_ptb_rejects_mismatched_file_labels(tmp_path):
+    row = ",".join(["0"] * LENGTH + ["1"])
+    for name in ("normal", "abnormal"):
+        (tmp_path / f"ptbdb_{name}.csv").write_text(row)
+    with pytest.raises(ValueError, match="ptbdb_normal"):
+        load_ptb(tmp_path)
 
 
 def test_features_and_denoising_have_stable_shapes():

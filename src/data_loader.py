@@ -9,16 +9,24 @@ import torch
 from .config import LENGTH, PUBLIC, RAW, SAMPLES, SEED
 
 
+def read_numeric_csv(source, *, nrows=None):
+    # Keep the label's precision until it has passed integer validation.
+    dtypes = dict.fromkeys(range(LENGTH), np.float32)
+    dtypes[LENGTH] = np.float64
+    return pd.read_csv(source, header=None, dtype=dtypes, nrows=nrows, float_precision="round_trip")
+
+
 def read_beats(path, n_classes=5):
     if not path.exists():
         raise FileNotFoundError(f"Missing {path.name}. Place the Kaggle ECG CSVs in {RAW}.")
-    values = pd.read_csv(path, header=None, dtype=np.float32).to_numpy()
-    if values.shape[1] != LENGTH + 1 or not np.isfinite(values).all():
+    frame = read_numeric_csv(path)
+    samples = frame.iloc[:, :-1].to_numpy(dtype=np.float32)
+    if frame.shape[1] != LENGTH + 1 or not np.isfinite(samples).all():
         raise ValueError(f"{path.name} must have {LENGTH} finite samples and one label per row.")
-    labels = values[:, -1]
+    labels = frame.iloc[:, -1].to_numpy()
     if not np.isin(labels, np.arange(n_classes)).all():
         raise ValueError(f"{path.name} contains an invalid label.")
-    return values[:, :-1].copy(), labels.astype(np.int64)
+    return samples, labels.astype(np.int64)
 
 
 def load_mitbih(raw=RAW):
@@ -30,10 +38,12 @@ def split_train(x, y):
 
 
 def load_ptb(raw=RAW):
-    normal, _ = read_beats(raw / "ptbdb_normal.csv", n_classes=2)
-    abnormal, _ = read_beats(raw / "ptbdb_abnormal.csv", n_classes=2)
+    normal, normal_labels = read_beats(raw / "ptbdb_normal.csv", n_classes=2)
+    abnormal, abnormal_labels = read_beats(raw / "ptbdb_abnormal.csv", n_classes=2)
+    if np.any(normal_labels != 0) or np.any(abnormal_labels != 1):
+        raise ValueError("Expected only label 0 in ptbdb_normal.csv and only label 1 in ptbdb_abnormal.csv.")
     x = np.concatenate([normal, abnormal])
-    y = np.repeat([0, 1], [len(normal), len(abnormal)])
+    y = np.concatenate([normal_labels, abnormal_labels])
     return split_train(x, y)
 
 

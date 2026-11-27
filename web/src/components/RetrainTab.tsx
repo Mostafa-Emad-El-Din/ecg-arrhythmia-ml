@@ -18,24 +18,23 @@ export function RetrainTab({ service, onActivated }: { service?: Health; onActiv
   const fileId = useId();
   const enabled = service?.retraining && service.models.includes("hybrid");
 
-  async function choose(file: File) {
+  async function choose(upload?: File) {
     setError("");
+    setDataset(undefined);
+    setResult(undefined);
+    setActive(false);
+    setBusy("Reading CSV…");
     try {
+      const file = upload ?? new File(
+        [await getAsset<string>("/samples/sample_new_labeled_beats.csv", "text")],
+        "sample_new_labeled_beats.csv", { type: "text/csv" },
+      );
       if (file.size > 4 * 1024 * 1024) throw new Error("Choose a CSV no larger than 4 MiB.");
       setDataset({ file, rows: parseCsv(await file.text(), true).length });
-      setResult(undefined);
-      setActive(false);
     } catch (reason) {
       setError(errorMessage(reason));
-    }
-  }
-
-  async function sample() {
-    try {
-      const content = await getAsset<string>("/samples/sample_new_labeled_beats.csv", "text");
-      await choose(new File([content], "sample_new_labeled_beats.csv", { type: "text/csv" }));
-    } catch (reason) {
-      setError(errorMessage(reason));
+    } finally {
+      setBusy("");
     }
   }
 
@@ -78,7 +77,7 @@ export function RetrainTab({ service, onActivated }: { service?: Health; onActiv
         <div className="card-header"><div><h2>Training data and settings</h2><p id={fileId + "-hint"}>Start each row with 187 samples and end it with an AAMI label from 0 to 4. Leave out the header.</p></div><Flask className="panel-icon" size={21} /></div>
         <div className="experiment-form">
           <div className="button-row">
-            <button className="secondary" type="button" onClick={() => void sample()} disabled={Boolean(busy)}>Load labeled sample</button>
+            <button className="secondary" type="button" onClick={() => void choose()} disabled={Boolean(busy)}>Load labeled sample</button>
             <label htmlFor={fileId} className={"secondary upload" + (busy ? " disabled" : "")}><UploadSimple size={16} /> Upload CSV</label>
             <input id={fileId} className="file-input" type="file" accept=".csv,text/csv" aria-describedby={fileId + "-hint"} disabled={Boolean(busy)}
               onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void choose(file); event.currentTarget.value = ""; }} />

@@ -49,6 +49,15 @@ def test_retrain_requires_key(client, monkeypatch):
     assert response.status_code == 401
 
 
+def test_retrain_rejects_fractional_csv_label_before_loading_model(client, monkeypatch):
+    monkeypatch.setenv("RETRAIN_API_KEY", "fixture-key")
+    row = ",".join(["0"] * LENGTH + ["1.00000001"])
+    response = client.post("/api/retrain", headers={"X-Retrain-Key": "fixture-key"},
+                           files={"file": ("beats.csv", "\n".join([row] * 10), "text/csv")})
+    assert response.status_code == 422
+    assert "integers" in response.json()["detail"]
+
+
 @pytest.mark.skipif(not model_path("hybrid").exists() or not (RAW / "mitbih_train.csv").is_file()
                     or not (SAMPLES / "sample_new_labeled_beats.csv").is_file(), reason="Training assets are required")
 def test_retrain_and_activate(client, monkeypatch):

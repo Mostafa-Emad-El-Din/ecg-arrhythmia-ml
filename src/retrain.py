@@ -14,15 +14,18 @@ from .train import fit_deep, stratified_subset, training_splits
 
 
 def validate_labeled_csv(frame):
+    if not 10 <= len(frame) <= 2000 or frame.shape[1] != LENGTH + 1:
+        raise ValueError("Expected 10–2,000 rows with 187 finite samples and one label each.")
     try:
-        values = frame.to_numpy(dtype=np.float32)
+        samples = frame.iloc[:, :-1].to_numpy(dtype=np.float32, copy=True)
+        labels = frame.iloc[:, -1].to_numpy(dtype=np.float64)
     except (ValueError, TypeError) as error:
         raise ValueError("Every ECG sample and label must be numeric.") from error
-    if not 10 <= len(values) <= 2000 or values.shape[1] != LENGTH + 1 or not np.isfinite(values).all():
+    if not np.isfinite(samples).all():
         raise ValueError("Expected 10–2,000 rows with 187 finite samples and one label each.")
-    if not np.isin(values[:, -1], range(5)).all():
+    if not np.isin(labels, range(5)).all():
         raise ValueError("Class labels must be integers from 0 to 4.")
-    return values[:, :-1].copy(), values[:, -1].astype(np.int64)
+    return samples, labels.astype(np.int64)
 
 
 def retrain_hybrid_model(frame: pd.DataFrame, base: Path, epochs=3, lr=0.0003, freeze_cnn=True):

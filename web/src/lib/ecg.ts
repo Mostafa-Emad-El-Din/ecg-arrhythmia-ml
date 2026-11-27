@@ -43,10 +43,16 @@ export function parseCsv(csv: string, labeled = false) {
   const columns = beatLength + Number(labeled);
   const limit = labeled ? 2000 : 1000;
   const expected = labeled ? "187 samples and a label" : "187 samples";
-  const lines = csv.trim().replace(/^\uFEFF/, "").split(/\r?\n/);
+  const lines = Array.from(csv.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).entries())
+    .filter(([, line]) => line.trim() !== "");
+  if (!lines.length) throw new Error("The CSV contains no heartbeat rows.");
   if (lines.length > limit || (labeled && lines.length < 10)) throw new Error(labeled ? "Choose a CSV with 10–2,000 beats." : "Choose a CSV with at most 1,000 beats.");
-  return lines.map((line, index) => {
-    const values = line.split(",").map((part) => part.trim());
+  return lines.map(([index, line]) => {
+    const values = line.split(",").map((part) => {
+      const field = part.trim();
+      if (part.startsWith('"') && field.endsWith('"')) return field.slice(1, -1).trim();
+      return field;
+    });
     const row = values.map(Number);
     if (row.length !== columns || values.some((part) => !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(part)) ||
       row.some((value) => !Number.isFinite(Math.fround(value)))) {

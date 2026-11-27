@@ -325,17 +325,21 @@ export function ChatWorkspace({
     }
   }, [activeSession?.id, working]);
 
-  async function handleCsvFile(file?: File) {
-    if (!file) return;
+  async function stageCsv(file?: File) {
     setError("");
+    setStaged(null);
+    setWorking("Reading CSV…");
     try {
-      if (file.size > 4 * 1024 * 1024) {
+      if (file && file.size > 4 * 1024 * 1024) {
         throw new Error("Choose a CSV file no larger than 4 MiB.");
       }
-      const rows = parseCsv(await file.text());
-      setStaged({ kind: "csv", name: file.name, rows });
+      const text = file ? await file.text() : await getAsset<string>("/samples/sample_inference_beats.csv", "text");
+      const rows = parseCsv(text);
+      setStaged(file ? { kind: "csv", name: file.name, rows } : { kind: "sample", name: "MIT BIH sample beats", rows });
     } catch (reason) {
       setError(errorMessage(reason));
+    } finally {
+      setWorking("");
     }
   }
 
@@ -343,17 +347,6 @@ export function ChatWorkspace({
     if (!file) return;
     setError("");
     setStaged({ kind: "image", name: file.name, file });
-  }
-
-  async function loadSampleBeat() {
-    setError("");
-    try {
-      const csv = await getAsset<string>("/samples/sample_inference_beats.csv", "text");
-      const rows = parseCsv(csv);
-      setStaged({ kind: "sample", name: "MIT BIH sample beats", rows });
-    } catch (reason) {
-      setError(errorMessage(reason));
-    }
   }
 
   async function runAnalysis() {
@@ -450,7 +443,7 @@ export function ChatWorkspace({
                   <FileCsv size={22} weight="duotone" />
                 </span>
                 <strong className="title-3">Upload CSV</strong>
-                <span className="body-6">Single beat or batch file with 187 numeric samples per row.</span>
+                <span className="body-6">187 samples per row, no header. Up to 1,000 beats.</span>
               </label>
 
               <label className="option-card" htmlFor={imageInputId}>
@@ -465,7 +458,7 @@ export function ChatWorkspace({
             <button
               type="button"
               className="sample-shortcut button-sm"
-              onClick={() => void loadSampleBeat()}
+              onClick={() => void stageCsv()}
               disabled={Boolean(working)}
             >
               <Sparkle size={15} weight="fill" />
@@ -546,7 +539,8 @@ export function ChatWorkspace({
                 accept=".csv,text/csv"
                 disabled={Boolean(working)}
                 onChange={(event) => {
-                  void handleCsvFile(event.currentTarget.files?.[0]);
+                  const file = event.currentTarget.files?.[0];
+                  if (file) void stageCsv(file);
                   event.currentTarget.value = "";
                 }}
               />
@@ -572,7 +566,7 @@ export function ChatWorkspace({
               <button
                 type="button"
                 className="secondary button-sm"
-                onClick={() => void loadSampleBeat()}
+                onClick={() => void stageCsv()}
                 disabled={Boolean(working)}
               >
                 <WaveformIcon size={16} /> Sample
