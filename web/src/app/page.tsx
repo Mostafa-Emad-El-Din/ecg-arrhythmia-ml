@@ -14,6 +14,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { BenchmarkTab } from "@/components/BenchmarkTab";
+import { BrandMark } from "@/components/BrandMark";
 import { ChatWorkspace, type AnalysisSession } from "@/components/ChatWorkspace";
 import { EdaInsightsTab } from "@/components/EdaInsightsTab";
 import { RetrainTab } from "@/components/RetrainTab";
@@ -87,7 +88,7 @@ export default function Home() {
             aria-label="CardioTrace home"
           >
             <span className="brand-badge">
-              <Heartbeat size={20} weight="fill" />
+              <BrandMark size={20} />
             </span>
             {sidebarOpen && (
               <span className="brand-word title-3">

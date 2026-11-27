@@ -33,6 +33,7 @@ import {
 import { explainPrediction } from "@/lib/ecgExplain";
 import { maxStripSeconds, minStripSeconds, readImageBeat } from "@/lib/ecgImage";
 import { prepareBrowserModel } from "@/lib/onnxFallback";
+import { BrandMark } from "./BrandMark";
 import { Waveform } from "./Waveform";
 
 export type AnalysisSession = {
@@ -107,7 +108,7 @@ function SessionCard({
         <div className="assistant-head">
           <div className="assistant-identity">
             <span className="assistant-avatar">
-              <Heartbeat size={18} weight="fill" />
+              <BrandMark size={18} />
             </span>
             <div>
               <strong className="title-4">CardioTrace</strong>
@@ -436,7 +437,7 @@ export function ChatWorkspace({
         {!activeSession && !working ? (
           <section className="greeting-empty" aria-label="Welcome">
             <div className="greeting-mark">
-              <Heartbeat size={28} weight="duotone" />
+              <BrandMark size={30} />
             </div>
             <h1 className="heading-3 greeting-title">{greeting}. Ready to inspect an ECG.</h1>
             <p className="body-3 greeting-copy">
