@@ -304,6 +304,7 @@ export function ChatWorkspace({
   const [denoise, setDenoise] = useState(false);
   const [staged, setStaged] = useState<StagedInput | null>(null);
   const [duration, setDuration] = useState("0.416");
+  const [rotation, setRotation] = useState("0");
   const [working, setWorking] = useState("");
   const [error, setError] = useState("");
 
@@ -346,6 +347,7 @@ export function ChatWorkspace({
   function handleImageFile(file?: File) {
     if (!file) return;
     setError("");
+    setRotation("0");
     setStaged({ kind: "image", name: file.name, file });
   }
 
@@ -364,7 +366,7 @@ export function ChatWorkspace({
           throw new Error(`Enter a crop duration between ${minStripSeconds} and ${maxStripSeconds} seconds.`);
         }
         setWorking("Extracting waveform from image…");
-        const beat = await readImageBeat(staged.file, seconds);
+        const beat = await readImageBeat(staged.file, seconds, Number(rotation));
         rows = [beat];
       } else {
         rows = staged.rows;
@@ -514,18 +516,32 @@ export function ChatWorkspace({
               </div>
 
               {staged.kind === "image" && (
-                <label className="duration-inline">
-                  <span className="caption-4">Crop duration (s)</span>
-                  <input
-                    type="number"
-                    min={minStripSeconds}
-                    max={maxStripSeconds}
-                    step="0.001"
-                    value={duration}
-                    disabled={Boolean(working)}
-                    onChange={(event) => setDuration(event.target.value)}
-                  />
-                </label>
+                <div className="image-params">
+                  <label className="duration-inline">
+                    <span className="caption-4">Crop duration (s)</span>
+                    <input
+                      type="number"
+                      min={minStripSeconds}
+                      max={maxStripSeconds}
+                      step="0.001"
+                      value={duration}
+                      disabled={Boolean(working)}
+                      onChange={(event) => setDuration(event.target.value)}
+                    />
+                  </label>
+                  <label className="duration-inline">
+                    <span className="caption-4">Image tilt (deg)</span>
+                    <input
+                      type="number"
+                      min="-30"
+                      max="30"
+                      step="0.5"
+                      value={rotation}
+                      disabled={Boolean(working)}
+                      onChange={(event) => setRotation(event.target.value)}
+                    />
+                  </label>
+                </div>
               )}
             </div>
           )}

@@ -1001,6 +1001,13 @@ ul {
   color: var(--ink);
 }
 
+.image-params {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .duration-inline {
   display: flex;
   align-items: center;

@@ -34,12 +34,45 @@ function estimateBackground(data: Uint8ClampedArray, width: number, height: numb
   return { bgLuma, minLuma };
 }
 
-export function extractImageBeat(image: ImageData, duration: number): number[] {
+export function extractImageBeat(image: ImageData, duration: number, rotationDegrees = 0): number[] {
   if (!Number.isFinite(duration) || duration < minStripSeconds || duration > maxStripSeconds) {
     throw new Error("Enter a duration between 0.2 and 1.496 seconds.");
   }
 
-  const { data, width, height } = image;
+  if (!Number.isFinite(rotationDegrees) || Math.abs(rotationDegrees) > 30) {
+    throw new Error("Rotation must be between -30 and 30 degrees.");
+  }
+
+  const { width, height } = image;
+  let data = image.data;
+
+  if (rotationDegrees !== 0) {
+    const corrected = new Uint8ClampedArray(data.length);
+    corrected.fill(255);
+
+    const angle = (rotationDegrees * Math.PI) / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const cx = width / 2;
+    const cy = height / 2;
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const sx = Math.round(cx + dx * cos - dy * sin);
+        const sy = Math.round(cy + dx * sin + dy * cos);
+
+        if (sx >= 0 && sx < width && sy >= 0 && sy < height) {
+          const src = (sy * width + sx) * 4;
+          const dst = (y * width + x) * 4;
+          corrected.set(data.subarray(src, src + 4), dst);
+        }
+      }
+    }
+    data = corrected;
+  }
+
   const sampleCount = Math.round(duration * sampleRate);
   if (width < sampleCount || height < 24) {
     throw new Error("Use a larger crop with a clear ECG trace.");
@@ -57,6 +90,18 @@ export function extractImageBeat(image: ImageData, duration: number): number[] {
   let found = 0;
 
   for (let x = 0; x < width; x++) {
+    const localLumas: number[] = [];
+    for (let yy = 0; yy < height; yy++) {
+      const o = (yy * width + x) * 4;
+      if (data[o + 3] >= 180) {
+        localLumas.push(luminance(data[o], data[o + 1], data[o + 2]));
+      }
+    }
+    localLumas.sort((a, b) => a - b);
+    const localBg = localLumas.length
+      ? localLumas[Math.floor(localLumas.length * 0.9)]
+      : bgLuma;
+
     const runs: Run[] = [];
     let y = 0;
 
@@ -64,7 +109,7 @@ export function extractImageBeat(image: ImageData, duration: number): number[] {
       const offset = (y * width + x) * 4;
       const contrast = data[offset + 3] < 180
         ? 0
-        : bgLuma - luminance(data[offset], data[offset + 1], data[offset + 2]);
+        : localBg - luminance(data[offset], data[offset + 1], data[offset + 2]);
 
       if (contrast < contrastThreshold) {
         y++;
@@ -78,7 +123,7 @@ export function extractImageBeat(image: ImageData, duration: number): number[] {
         const curOffset = (y * width + x) * 4;
         const curContrast = data[curOffset + 3] < 180
           ? 0
-          : bgLuma - luminance(data[curOffset], data[curOffset + 1], data[curOffset + 2]);
+          : localBg - luminance(data[curOffset], data[curOffset + 1], data[curOffset + 2]);
         if (curContrast < contrastThreshold) break;
         weightedY += ((height - 1) - y) * curContrast;
         totalWeight += curContrast;
@@ -155,7 +200,7 @@ export function extractImageBeat(image: ImageData, duration: number): number[] {
   return beat;
 }
 
-export async function readImageBeat(file: File, duration: number): Promise<number[]> {
+export async function readImageBeat(file: File, duration: number, rotationDegrees = 0): Promise<number[]> {
   if (file.type !== "image/png" && file.type !== "image/jpeg") throw new Error("Choose a PNG or JPEG image.");
   if (file.size > 4 * 1024 * 1024) throw new Error("Choose an image no larger than 4 MiB.");
   const bitmap = await createImageBitmap(file).catch(() => {
@@ -171,7 +216,7 @@ export async function readImageBeat(file: File, duration: number): Promise<numbe
     context.fillStyle = "#fff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return extractImageBeat(context.getImageData(0, 0, canvas.width, canvas.height), duration);
+    return extractImageBeat(context.getImageData(0, 0, canvas.width, canvas.height), duration, rotationDegrees);
   } finally {
     bitmap.close();
   }
