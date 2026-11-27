@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BarChart3, Boxes, Database, Layers } from "lucide-react";
+import { ChartBar, Cube, Database, Stack } from "@phosphor-icons/react";
 import { classCodes, classColors, classNames, getAsset, percent, type Dataset } from "@/lib/ecg";
 
 const figures = [
@@ -29,9 +29,9 @@ export function EdaInsightsTab() {
   const number = new Intl.NumberFormat("en");
   const stats = [
     { label: "Training beats", value: number.format(train), icon: Database },
-    { label: "Held-out test beats", value: number.format(test), icon: Boxes },
-    { label: "AAMI classes", value: classCodes.length, icon: Layers },
-    { label: "Samples per beat", value: dataset.samplesPerBeat, icon: BarChart3 },
+    { label: "Held out test beats", value: number.format(test), icon: Cube },
+    { label: "AAMI classes", value: classCodes.length, icon: Stack },
+    { label: "Samples per beat", value: dataset.samplesPerBeat, icon: ChartBar },
   ];
 
   return <>

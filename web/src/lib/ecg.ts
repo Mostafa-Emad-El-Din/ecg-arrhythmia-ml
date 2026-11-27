@@ -2,14 +2,14 @@ export const beatLength = 187;
 export const sampleRate = 125;
 export const classCodes = ["N", "S", "V", "F", "Q"] as const;
 export const classNames = ["Normal", "Supraventricular ectopic", "Ventricular ectopic", "Fusion", "Unclassifiable or paced"];
-export const classColors = ["#55dec0", "#a7a2fd", "#ffa284", "#f0cc75", "#82b8ff"];
+export const classColors = ["#1f7a5c", "#7a5af8", "#c9533b", "#b87d14", "#356ac3"];
 export const models = {
   svm: "RBF SVM",
   rf: "Random Forest",
   xgb: "XGBoost",
   mlp: "MLP",
   cnn: "1D CNN",
-  hybrid: "Hybrid CNN–BiLSTM",
+  hybrid: "Hybrid CNN BiLSTM",
 };
 export type Model = keyof typeof models;
 export type Prediction = {

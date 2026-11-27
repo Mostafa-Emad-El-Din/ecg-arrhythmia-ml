@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Activity } from "lucide-react";
+import { Heartbeat } from "@phosphor-icons/react";
 import { sampleRate } from "@/lib/ecg";
 
 const left = 51;
@@ -22,7 +22,7 @@ export function Waveform({ beat, saliency }: { beat?: number[]; saliency?: numbe
     observer.observe(element);
     return () => observer.disconnect();
   }, [hasBeat]);
-  if (!beat?.length) return <div className="wave-empty"><Activity size={30} /><span>Choose a sample or upload a CSV.</span></div>;
+  if (!beat?.length) return <div className="wave-empty"><Heartbeat size={30} weight="duotone" /><span>Upload a CSV or strip image to inspect the waveform.</span></div>;
 
   const height = width < 450 ? 224 : 302;
   const min = Math.min(0, ...beat);
@@ -45,12 +45,12 @@ export function Waveform({ beat, saliency }: { beat?: number[]; saliency?: numbe
       }}>
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#45e0b5" stopOpacity=".21" />
-          <stop offset="100%" stopColor="#45e0b5" stopOpacity="0" />
+          <stop offset="0%" stopColor="#c44d66" stopOpacity=".18" />
+          <stop offset="100%" stopColor="#c44d66" stopOpacity="0" />
         </linearGradient>
       </defs>
       {saliency?.slice(0, beat.length - 1).map((value, index) => <rect key={index} x={x(index)} y={top}
-        width={gridWidth / (beat.length - 1) + .2} height={gridHeight} fill="#ab91ff" opacity={value * .23} />)}
+        width={gridWidth / (beat.length - 1) + .2} height={gridHeight} fill="#7a5af8" opacity={value * .22} />)}
       {[0, .25, .5, .75, 1].map((rate) => {
         const sample = min + (max - min) * rate;
         return <g key={rate} className="wave-axis">
@@ -65,10 +65,10 @@ export function Waveform({ beat, saliency }: { beat?: number[]; saliency?: numbe
       })}
       <text className="axis-caption" x={(left + width - right) / 2} y={height - 5} textAnchor="middle">Time (ms)</text>
       <polygon points={fill} fill={"url(#" + id + ")"} />
-      <polyline points={points} fill="none" stroke="#55dec0" strokeWidth={2.3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <polyline points={points} fill="none" stroke="#c44d66" strokeWidth={2.3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       {cursor != null && <g>
-        <line x1={x(cursor)} x2={x(cursor)} y1={top} y2={height - bottom} stroke="#75899d" strokeDasharray="4 4" />
-        <circle cx={x(cursor)} cy={y(beat[cursor])} r="4.5" fill="#55dec0" stroke="#111722" strokeWidth="2" />
+        <line x1={x(cursor)} x2={x(cursor)} y1={top} y2={height - bottom} stroke="#8e7a7a" strokeDasharray="4 4" />
+        <circle cx={x(cursor)} cy={y(beat[cursor])} r="4.5" fill="#c44d66" stroke="#fffdfc" strokeWidth="2" />
       </g>}
     </svg>
     {focus && <output className="wave-tooltip">{focus.time} ms · {focus.value.toFixed(3)} amplitude</output>}

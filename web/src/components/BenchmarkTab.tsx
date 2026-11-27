@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDownUp, BarChart3, Gauge, Timer } from "lucide-react";
+import { ArrowsDownUp, ChartBar, Gauge, Timer } from "@phosphor-icons/react";
 import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { classCodes, getAsset, models, percent, type Benchmark, type Model } from "@/lib/ecg";
 
@@ -44,7 +44,7 @@ export function BenchmarkTab() {
 
   return <>
     <div className="stat-grid stat-grid-three">
-      <section className="panel stat"><BarChart3 size={18} /><span>Best macro-F1 · {models[best.id]}</span><strong>{percent(best.macroF1)}</strong></section>
+      <section className="panel stat"><ChartBar size={18} /><span>Best macro F1 · {models[best.id]}</span><strong>{percent(best.macroF1)}</strong></section>
       <section className="panel stat"><Gauge size={18} /><span>Lowest CPU latency · {models[fastest.id]}</span><strong>{fastest.latencyMs.toFixed(2)} ms</strong></section>
       <section className="panel stat"><Timer size={18} /><span>Held-out test beats</span><strong>{data.testRows.toLocaleString("en")}</strong></section>
     </div>
@@ -54,7 +54,7 @@ export function BenchmarkTab() {
       <div className="table-scroll"><table className="benchmark-table"><thead><tr><th>Model</th>{sortable.map(([key, label]) =>
         <th key={key} aria-sort={order.key === key ? order.ascending ? "ascending" : "descending" : undefined}>
           <button type="button" onClick={() => setOrder({ key, ascending: order.key === key ? !order.ascending : key === "latencyMs" })}>
-            {label}<ArrowDownUp size={12} />
+            {label}<ArrowsDownUp size={12} />
           </button>
         </th>)}</tr></thead>
         <tbody>{rows.map((row) => <tr key={row.id}><td>{models[row.id]}</td>
@@ -65,15 +65,15 @@ export function BenchmarkTab() {
       <section className="panel info-panel">
         <div className="card-header"><h2>Macro-F1 vs. CPU time per beat</h2></div>
         <div className="scatter"><ResponsiveContainer width="100%" height={270}><ScatterChart margin={{ top: 10, bottom: 24, right: 15, left: 5 }}>
-          <CartesianGrid stroke="#2c3648" />
-          <XAxis type="number" dataKey="latency" name="CPU latency" unit=" ms" domain={[0, "auto"]} stroke="#9baac0"
-            label={{ value: "CPU latency (ms)", position: "bottom", fill: "#9baac0" }} />
-          <YAxis type="number" dataKey="score" name="Macro-F1" unit="%" domain={[0, 100]} stroke="#9baac0" />
+          <CartesianGrid stroke="#e4d5d0" />
+          <XAxis type="number" dataKey="latency" name="CPU latency" unit=" ms" domain={[0, "auto"]} stroke="#6b5858"
+            label={{ value: "CPU latency (ms)", position: "bottom", fill: "#6b5858" }} />
+          <YAxis type="number" dataKey="score" name="Macro F1" unit="%" domain={[0, 100]} stroke="#6b5858" />
           <Tooltip cursor={{ strokeDasharray: "3 3" }} content={({ active, payload }) => {
             const point = payload?.[0]?.payload as (typeof dots)[number] | undefined;
-            return active && point ? <div className="chart-tooltip"><strong>{point.name}</strong><span>{point.score}% macro-F1 · {point.latency.toFixed(2)} ms</span></div> : null;
+            return active && point ? <div className="chart-tooltip"><strong>{point.name}</strong><span>{point.score}% macro F1 · {point.latency.toFixed(2)} ms</span></div> : null;
           }} />
-          <Scatter data={dots} fill="#55dec0" />
+          <Scatter data={dots} fill="#c44d66" />
         </ScatterChart></ResponsiveContainer></div>
       </section>
       <section className="panel info-panel">
@@ -86,7 +86,7 @@ export function BenchmarkTab() {
           <thead><tr><th scope="col">Actual</th>{classCodes.map((code) => <th scope="col" key={code}>{code}</th>)}</tr></thead>
           <tbody>{selected.confusion.map((row, r) => <tr key={r}><th scope="row">{classCodes[r]}</th>{row.map((count, c) => {
             const fraction = count / Math.max(row.reduce((sum, cell) => sum + cell, 0), 1);
-            return <td key={c} title={percent(fraction)} style={{ background: "rgba(85, 222, 192," + (0.05 + fraction * 0.38) + ")" }}>{count.toLocaleString("en")}</td>;
+            return <td key={c} title={percent(fraction)} style={{ background: "rgba(196, 77, 102," + (0.06 + fraction * 0.34) + ")" }}>{count.toLocaleString("en")}</td>;
           })}</tr>)}</tbody>
         </table>
       </section>
