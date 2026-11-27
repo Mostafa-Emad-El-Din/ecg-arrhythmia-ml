@@ -341,9 +341,25 @@ ul {
   margin-top: 8px;
 }
 
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+}
+
 .history-label {
   color: var(--subtle);
-  padding: 0 8px;
+}
+
+.history-clear {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.history-clear:hover {
+  color: var(--accent);
 }
 
 .history-empty {
@@ -359,27 +375,60 @@ ul {
   gap: 4px;
 }
 
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  padding-right: 4px;
+  transition: background-color 300ms var(--ease);
+}
+
+.history-row:hover {
+  background: var(--surface-hover);
+}
+
+.history-row.active {
+  background: var(--surface);
+}
+
 .history-item {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 8px 4px 8px 12px;
   border: 0;
-  border-radius: 8px;
   background: transparent;
   color: var(--ink);
   text-align: left;
-  transition: background-color 300ms var(--ease);
 }
 
-.history-item:hover {
-  background: var(--surface-hover);
+.history-delete {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--subtle);
+  opacity: 0;
+  transition: opacity 200ms var(--ease), background-color 200ms var(--ease), color 200ms var(--ease);
 }
 
-.history-item.active {
-  background: var(--surface);
+.history-row:hover .history-delete,
+.history-row.active .history-delete,
+.history-delete:focus-visible {
+  opacity: 1;
+}
+
+.history-delete:hover {
+  background: var(--bad-soft);
+  color: var(--bad);
 }
 
 .history-title {

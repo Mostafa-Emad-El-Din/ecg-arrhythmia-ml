@@ -11,6 +11,7 @@ import {
   List,
   NotePencil,
   SidebarSimple,
+  Trash,
   X,
 } from "@phosphor-icons/react";
 import { BenchmarkTab } from "@/components/BenchmarkTab";
@@ -64,6 +65,21 @@ export default function Home() {
   function selectView(id: ViewId) {
     setSelected(id);
     setMobileOpen(false);
+  }
+
+  function deleteSession(id: string) {
+    setSessions((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      if (activeSessionId === id) {
+        setActiveSessionId(next[0]?.id ?? null);
+      }
+      return next;
+    });
+  }
+
+  function clearSessions() {
+    setSessions([]);
+    setActiveSessionId(null);
   }
 
   return (
@@ -144,27 +160,48 @@ export default function Home() {
 
         {sidebarOpen && (
           <div className="history-section">
-            <span className="caption-4 history-label">Recent analyses</span>
+            <div className="history-header">
+              <span className="caption-4 history-label">Recent analyses</span>
+              {sessions.length > 0 && (
+                <button
+                  type="button"
+                  className="text-button caption-5 history-clear"
+                  onClick={clearSessions}
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
             {sessions.length === 0 ? (
               <p className="caption-5 history-empty">
                 No analyses yet. Upload a CSV or ECG image to begin.
               </p>
             ) : (
               <ul className="history-list">
-                {sessions.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className={`history-item ${
-                        selected === "assistant" && activeSessionId === item.id ? "active" : ""
-                      }`}
-                      onClick={() => selectSession(item.id)}
-                    >
-                      <span className="body-6 history-title">{item.title}</span>
-                      <span className="caption-5 history-meta">{item.createdAt}</span>
-                    </button>
-                  </li>
-                ))}
+                {sessions.map((item) => {
+                  const isActive = selected === "assistant" && activeSessionId === item.id;
+                  return (
+                    <li key={item.id} className={`history-row ${isActive ? "active" : ""}`}>
+                      <button
+                        type="button"
+                        className="history-item"
+                        onClick={() => selectSession(item.id)}
+                      >
+                        <span className="body-6 history-title">{item.title}</span>
+                        <span className="caption-5 history-meta">{item.createdAt}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="history-delete"
+                        aria-label={`Delete ${item.title}`}
+                        title="Delete analysis"
+                        onClick={() => deleteSession(item.id)}
+                      >
+                        <Trash size={14} />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
