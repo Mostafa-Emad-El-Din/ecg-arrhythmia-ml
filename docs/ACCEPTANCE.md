@@ -9,9 +9,9 @@
 | EDA and report plots | Pass. Generated figures cover class counts, waveforms, embeddings, feature correlation and importance, confusion matrices, recall, latency, robustness, and learning curves. |
 | Predict page | Pass. AppTest validates labeled and unlabeled inputs, file upload, malformed input, compare-all, and export controls. Browser testing verified a CSV download. |
 | Retrain page | Pass. The browser completed an XGBoost adaptation, compared both holdout sets, downloaded a signed checkpoint, activated it, and predicted with it. Synthetic tests cover warm-start and scratch for XGBoost and MLP, an unchanged base bundle, restoration, timeout, and cancellation. |
-| Local lint and tests | Pass. Ruff and pytest passed. Optional legacy tests skipped when the original `models/` checkpoints were absent. |
+| Local lint and tests | Pass. Ruff passed. The clean checkout passed 35 tests and skipped 15 optional legacy tests that require original raw data or checkpoints. |
 | GitHub Actions | Configured on Python 3.12. The workflow runs lint, all tests, and portable artifact checks. |
-| Documentation | README, metrics, dataset caveats, workflow commands, figure previews, architecture, report outline, and demo script are available. |
+| Documentation | README, metrics, dataset caveats, workflow commands, a dashboard screenshot, architecture, report outline, and demo script are available. |
 | Community Cloud | Requires Streamlit sign-in and access to the private GitHub repo. The verified local entry point is `make app` or `python -m streamlit run app/Home.py`. |
 
 The shipped model library versions determine the deployment version. XGBoost and PyWavelets use Python 3.12 builds to match the trained bundles. Adaptive uploads are held temporarily by the worker, and its documented replay ratio and holdout protections are independent of the frozen benchmark.

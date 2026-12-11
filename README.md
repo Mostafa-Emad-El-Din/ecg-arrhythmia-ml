@@ -75,7 +75,11 @@ For model downloads that can be restored after a Cloud container restarts, set a
 
 Cloud launch awaits authorization of the private source repository.
 
-## Experiment previews
+## Streamlit preview
+
+![CardioTrace Streamlit dashboard](docs/streamlit-home.jpg)
+
+## Experiment plots
 
 ![Class balance and the minority categories](artifacts/eda/figures/class_distribution.png)
 
@@ -83,6 +87,6 @@ The generated [confusion matrix grid](artifacts/reports/figures/confusion_matric
 
 ## Project notes
 
-See the [reuse audit](docs/REUSE_AUDIT.md), [architecture](docs/ARCHITECTURE.md), [report outline](docs/REPORT_OUTLINE.md), [demo script](docs/DEMO_SCRIPT.md), and [data attribution](docs/DATA_ATTRIBUTION.md). The pre-existing [Next.js and FastAPI workflows](docs/LEGACY_FRONTENDS.md) have separate dependencies.
+See the [reuse audit](docs/REUSE_AUDIT.md), [architecture](docs/ARCHITECTURE.md), [report outline](docs/REPORT_OUTLINE.md), [demo script](docs/DEMO_SCRIPT.md), [acceptance check](docs/ACCEPTANCE.md), and [data attribution](docs/DATA_ATTRIBUTION.md). The pre-existing [Next.js and FastAPI workflows](docs/LEGACY_FRONTENDS.md) have separate dependencies.
 
 Data and methods are documented by [Fazeli's Kaggle data card](https://www.kaggle.com/datasets/shayanfazeli/heartbeat), [Moody and Mark's MIT-BIH database](https://physionet.org/content/mitdb/1.0.0/), and [Kachuee, Fazeli and Sarrafzadeh](https://arxiv.org/abs/1805.00794).
