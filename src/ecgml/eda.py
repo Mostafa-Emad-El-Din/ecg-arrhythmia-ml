@@ -8,7 +8,7 @@ from sklearn.manifold import TSNE
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
-from src.preprocessing import FEATURE_NAMES, extract_ecg_features
+from .features import ENGINEERED_NAMES, extract_features
 
 from .config import ARTIFACTS, RAW, load_config
 from .constants import CLASS_COLORS, CLASS_NAMES
@@ -26,7 +26,7 @@ def generate_eda() -> None:
     test, test_y = load_mitbih(RAW / TEST_FILE)
     target = ARTIFACTS / "eda"
     by_class = {}
-    features = extract_ecg_features(train)
+    features = extract_features(train)
     selected_features = [0, 1, 4, 10, 11, 12, 25, 30, 35, 40, 45]
     for i, label in enumerate(CLASS_NAMES):
         x = train[y == i]
@@ -40,11 +40,13 @@ def generate_eda() -> None:
             "length_hist": np.bincount(length, minlength=x.shape[1] + 1).tolist(),
             "flat_fraction": float((np.ptp(x, axis=1) == 0).mean()),
             "feature_quantiles": {
-                FEATURE_NAMES[j]: np.percentile(features[y == i, j], [5, 25, 50, 75, 95]).tolist()
+                ENGINEERED_NAMES[j]: np.percentile(features[y == i, j], [5, 25, 50, 75, 95]).tolist()
                 for j in selected_features
             },
         }
-    correlation = np.nan_to_num(np.corrcoef(features[:, selected_features].T))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        correlation = np.nan_to_num(np.corrcoef(features[:, selected_features].T))
+        full_correlation = np.nan_to_num(np.corrcoef(features.T))
     inputs, labels = subset(train, y, 5000, seed)
     with threadpool_limits(limits=config["runtime"]["threads"]):
         standardized = StandardScaler().fit_transform(inputs)
@@ -58,7 +60,8 @@ def generate_eda() -> None:
         "classes": by_class, "distribution": distribution,
         "quality": {**duplicate_summary(train, test), "train_min": float(train.min()), "train_max": float(train.max()),
                     "test_min": float(test.min()), "test_max": float(test.max())},
-        "features": {"names": [FEATURE_NAMES[j] for j in selected_features], "correlation": correlation.tolist()},
+        "features": {"names": [ENGINEERED_NAMES[j] for j in selected_features], "correlation": correlation.tolist(),
+                     "full_names": list(ENGINEERED_NAMES), "full_correlation": full_correlation.tolist()},
         "preprocess": {"before": example, "after": savgol_filter(example, 7, 3).tolist()},
     })
     write_json(target / "embedding.json", {"PCA": pca[:, :2].round(5).tolist(), "t-SNE": tsne.round(5).tolist(),

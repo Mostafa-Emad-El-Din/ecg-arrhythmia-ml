@@ -18,6 +18,9 @@ random_forest:
   n_estimators: 180
   max_depth: 24
   min_samples_leaf: 2
+  search:
+    max_depth: [20, 24, 28]
+    min_samples_leaf: [2, 3, 4]
 xgboost:
   n_estimators: 500
   max_depth: 8
@@ -25,6 +28,9 @@ xgboost:
   subsample: 0.8
   colsample_bytree: 0.8
   early_stopping_rounds: 18
+  search:
+    max_depth: [6, 8, 10]
+    learning_rate: [0.08, 0.1, 0.12]
 deep:
   epochs: 8
   patience: 6

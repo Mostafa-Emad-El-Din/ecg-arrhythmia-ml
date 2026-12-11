@@ -1,0 +1,50 @@
+{
+  "model_id": "svm_rbf",
+  "name": "svm_rbf",
+  "family": "classical",
+  "created_at": "2026-12-11T14:38:40+00:00",
+  "source": "base",
+  "parent_id": null,
+  "seed": 42,
+  "config_hash": "70b15de31c87de68fb1c3e9a1504c4a0783a298c69f299fe0fe4337ebfb45708",
+  "training_data_hash": null,
+  "train_size": 69643,
+  "class_counts": {
+    "N": 57646,
+    "S": 1768,
+    "V": 4604,
+    "F": 510,
+    "Q": 5115
+  },
+  "hyperparams": {
+    "C": 100,
+    "candidates": [
+      1,
+      10,
+      100
+    ],
+    "gamma": "scale",
+    "normal_cap": 15000
+  },
+  "train_time_s": 106.37801179999951,
+  "val_metrics": {
+    "macro_f1": 0.8768465971693713
+  },
+  "training_history": {
+    "validation_macro_f1": 0.8690993652844036,
+    "grid": {
+      "1": 0.7274920864547147,
+      "10": 0.7995859244870485,
+      "100": 0.8690993652844036
+    },
+    "temperature": 0.30873928755516655
+  },
+  "lib_versions": {
+    "numpy": "2.3.5",
+    "scikit-learn": "1.8.0",
+    "torch": "2.10.0",
+    "xgboost": "3.4.1"
+  },
+  "n_params": null,
+  "file_size_mb": 2.975734
+}

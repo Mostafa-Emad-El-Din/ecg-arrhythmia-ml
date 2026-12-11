@@ -1,0 +1,95 @@
+{
+  "model_id": "cnn_lstm",
+  "name": "cnn_lstm",
+  "family": "deep",
+  "created_at": "2026-12-11T14:42:39+00:00",
+  "source": "base",
+  "parent_id": null,
+  "seed": 42,
+  "config_hash": "70b15de31c87de68fb1c3e9a1504c4a0783a298c69f299fe0fe4337ebfb45708",
+  "training_data_hash": null,
+  "train_size": 69643,
+  "class_counts": {
+    "N": 57646,
+    "S": 1768,
+    "V": 4604,
+    "F": 510,
+    "Q": 5115
+  },
+  "hyperparams": {
+    "epochs": 8,
+    "patience": 6,
+    "batch_size": 256,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "focal_gamma": 0,
+    "weighted_sampler": false,
+    "augment": false
+  },
+  "train_time_s": 484.92962859990075,
+  "val_metrics": {
+    "macro_f1": 0.7759558725314735
+  },
+  "training_history": {
+    "curve": [
+      {
+        "epoch": 1,
+        "train_loss": 0.08003423039645238,
+        "val_loss": 0.8088580010014107,
+        "val_macro_f1": 0.5413949178551419
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.048986014598576176,
+        "val_loss": 0.7979005569086419,
+        "val_macro_f1": 0.5704502490161962
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.04202712461379201,
+        "val_loss": 0.5933691232730681,
+        "val_macro_f1": 0.6439578112954963
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.038053311000283786,
+        "val_loss": 0.4283409863427974,
+        "val_macro_f1": 0.661832678317942
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.03520170363269657,
+        "val_loss": 0.21965623259831937,
+        "val_macro_f1": 0.7759558725314735
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.03238998661842233,
+        "val_loss": 0.4886450187320938,
+        "val_macro_f1": 0.6322691892819309
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.030998431867661432,
+        "val_loss": 0.6326075017496744,
+        "val_macro_f1": 0.6468902447354682
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.03023759687685733,
+        "val_loss": 0.28262946677111406,
+        "val_macro_f1": 0.7530403243614148
+      }
+    ],
+    "validation_macro_f1": 0.7759558725314735,
+    "device": "cpu"
+  },
+  "lib_versions": {
+    "numpy": "2.3.5",
+    "scikit-learn": "1.8.0",
+    "torch": "2.10.0",
+    "xgboost": "3.4.1"
+  },
+  "n_params": 211334,
+  "file_size_mb": 0.862513
+}

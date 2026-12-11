@@ -1,0 +1,68 @@
+{
+  "model_id": "random_forest",
+  "name": "random_forest",
+  "family": "classical",
+  "created_at": "2026-12-11T14:46:35+00:00",
+  "source": "base",
+  "parent_id": null,
+  "seed": 42,
+  "config_hash": "844f771de0c6bb9da31f1dd9f17897214848044ef2b34ce782bf6b629c620017",
+  "training_data_hash": null,
+  "train_size": 69643,
+  "class_counts": {
+    "N": 57646,
+    "S": 1768,
+    "V": 4604,
+    "F": 510,
+    "Q": 5115
+  },
+  "hyperparams": {
+    "n_estimators": 180,
+    "max_depth": 24,
+    "min_samples_leaf": 4,
+    "search": {
+      "max_depth": [
+        20,
+        24,
+        28
+      ],
+      "min_samples_leaf": [
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "train_time_s": 59.13245839998126,
+  "val_metrics": {
+    "macro_f1": 0.8966349222521668
+  },
+  "training_history": {
+    "search": {
+      "space": {
+        "max_depth": [
+          20,
+          24,
+          28
+        ],
+        "min_samples_leaf": [
+          2,
+          3,
+          4
+        ]
+      },
+      "best": {
+        "max_depth": 24,
+        "min_samples_leaf": 4
+      }
+    }
+  },
+  "lib_versions": {
+    "numpy": "2.3.5",
+    "scikit-learn": "1.8.0",
+    "torch": "2.10.0",
+    "xgboost": "3.4.1"
+  },
+  "n_params": null,
+  "file_size_mb": 16.126688
+}
