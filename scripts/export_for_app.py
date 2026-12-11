@@ -1,0 +1,41 @@
+"""Check that a clean checkout can serve the app without the source CSVs."""
+
+from src.ecgml.config import ARTIFACTS, SHIPPED
+from src.ecgml.constants import MODEL_IDS
+from src.ecgml.inference import Predictor, read_beats_csv
+from src.ecgml.registry import Registry
+from src.ecgml.retrain import load_subset
+
+import numpy as np
+import torch
+
+
+def main() -> None:
+    torch.set_num_threads(2)
+    registry = Registry()
+    if set(row["model_id"] for row in registry.list_models()) != set(MODEL_IDS):
+        raise SystemExit("The base registry must contain all six model bundles.")
+    samples = read_beats_csv(SHIPPED / "sample_beats_labeled.csv")
+    read_beats_csv(SHIPPED / "sample_beats_unlabeled.csv")
+    read_beats_csv(SHIPPED / "sample_retrain.csv")
+    for split in ("base", "test"):
+        load_subset(SHIPPED / f"{split}_subset.npz")
+    for name in MODEL_IDS:
+        predictor = Predictor.load(name)
+        scores = predictor.predict(samples.X[:5]).probs
+        np.testing.assert_allclose(scores.sum(axis=1), 1.0, atol=1e-5)
+    for filename in ("eda/signals.json", "eda/embedding.json", "reports/benchmark.json",
+                     "reports/feature_ablation.json", "reports/imbalance_ablation.json", "reports/retrain_demo.json"):
+        if not (ARTIFACTS / filename).is_file():
+            raise SystemExit(f"Missing {filename}.")
+    files = [file for file in (ARTIFACTS / "models").rglob("*") if file.is_file()]
+    if max(file.stat().st_size for file in files) >= 50_000_000:
+        raise SystemExit("A model file exceeds 50 MB.")
+    total = sum(file.stat().st_size for file in files)
+    if total >= 150_000_000:
+        raise SystemExit("Model bundles exceed 150 MB.")
+    print(f"All six bundles are valid ({total / 1_000_000:.1f} MB total).")
+
+
+if __name__ == "__main__":
+    main()

@@ -21,11 +21,11 @@ The previous split used 59,536 training and 14,884 validation beats after reserv
 
 | Existing model | Accuracy | Macro-F1 |
 |---|---:|---:|
-| Nyström RBF approximation | 0.857 | 0.645 |
-| Random Forest | 0.966 | 0.841 |
-| XGBoost | 0.980 | 0.902 |
-| MLP | 0.967 | 0.829 |
-| 1D-CNN | 0.965 | 0.834 |
-| CNN + BiLSTM | 0.974 | 0.866 |
+| Nyström RBF approximation | 0.857 | 0.653 |
+| Random Forest | 0.968 | 0.837 |
+| XGBoost | 0.978 | 0.895 |
+| MLP | 0.965 | 0.832 |
+| 1D-CNN | 0.960 | 0.825 |
+| CNN + BiLSTM | 0.971 | 0.868 |
 
 Rounded legacy values from `reports/benchmark_results.json`. The Streamlit app reads only its newly generated reports.

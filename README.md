@@ -1,63 +1,88 @@
 # CardioTrace · ECG Research Lab
 
-CardioTrace classifies single-lead ECG heartbeat segments into the five AAMI beat categories. The Next.js dashboard runs all six models in the browser through ONNX Runtime. An optional FastAPI service adds db4 denoising, Grad-CAM or gradient saliency, and incremental checkpoint training.
+CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeat rows into the five AAMI classes. It includes exploratory plots, six CPU inference models, held-out benchmarks, CSV prediction, and in-app adaptation with replay.
 
-This repository supports coursework and research. The waveform classifier is for research and education only. The downloadable Kaggle CSVs do not expose record or patient IDs, so the packaged split cannot establish patient-independent generalization. PTB transfer is a separate binary benchmark.
+**Educational/research prototype. Not a medical device. Not for clinical decisions.**
 
-## Run the frontend
+## Run locally
 
-Use Node.js 22 or newer. The deployed assets include the six trained ONNX models, generated dataset plots, sample CSVs, and benchmark results.
-
-```sh
-cd web
-npm ci
-npm run dev
-```
-
-Open [the local dashboard](http://localhost:3000). CSV input uses 187 comma-separated numeric samples per row, with no header. The analyzer accepts at most 1,000 beats in a file. An experiment CSV adds one integer label per row and accepts 10–2,000 beats. The labels are 0 / N (normal), 1 / S (supraventricular ectopic), 2 / V (ventricular ectopic), 3 / F (fusion), and 4 / Q (unclassifiable or paced).
-
-To test **Upload image**, save the [example ECG strip](web/public/samples/sample_ecg_strip.png) and enter **0.416** seconds. Click **Load beat**, check the extracted waveform, and click **Classify beat**. Use a PNG or JPEG cropped to one complete beat, with a dark trace on a light background and a known duration across the crop. The browser reads the image locally. The example is a rendering of a sample beat, and the benchmark is based on digital waveforms.
-
-## Reproduce training and analysis
-
-Use Python 3.12. Create a virtual environment, activate it, and install the requirements.
+Use Python 3.12. The checkout contains the six fitted bundles and their associated reports, demo CSVs, and replay data.
 
 ```sh
-python -m venv .venv
 python -m pip install -r requirements.txt
+python -m streamlit run app/Home.py
 ```
 
-Download the [ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat). Place `mitbih_train.csv`, `mitbih_test.csv`, `ptbdb_normal.csv`, and `ptbdb_abnormal.csv` in `data/raw/`. The raw CSVs and local checkpoint directory are Git-ignored.
+Open the address printed by Streamlit. With GNU Make, use `make app` after installing the dependencies.
+
+| Page | What you can do |
+|---|---|
+| Home | See the leading models, an example beat, and the AAMI class legend. |
+| Explore data | Inspect class imbalance, mean and individual beats, signal quality, feature relationships, embeddings, and smoothing. |
+| Predict | Upload a CSV or choose a sample, compare all six models, inspect individual waveforms and scores, and export CSV or JSON. |
+| Benchmarks | Compare Macro-F1, per-class recall, PR curves, confusion matrices, CPU cost, robustness, and ablations. |
+| Retrain | Adapt a base model on labeled data, compare it on two holdouts, and activate, export or restore the model. |
+
+A prediction CSV contains 187 finite amplitude columns per beat at 125 Hz. An optional 188th column contains the class as an integer. The app accepts up to 50,000 data rows and 50 MB per CSV. Retraining requires at least 200 labeled rows from at least two classes.
+
+| ID | Code | AAMI class |
+|---|---|---|
+| 0 | N | Normal |
+| 1 | S | Supraventricular ectopic |
+| 2 | V | Ventricular ectopic |
+| 3 | F | Fusion |
+| 4 | Q | Unknown or paced |
+
+## Official test benchmark
+
+<!-- BENCHMARK_START -->
+Measured on 21,892 official test beats.
+
+| Model | Macro-F1 | Accuracy | S recall | V recall | Median CPU (ms) |
+|---|---:|---:|---:|---:|---:|
+| XGBoost | 0.916 | 0.984 | 0.728 | 0.941 | 1.63 |
+| Random Forest | 0.881 | 0.978 | 0.667 | 0.919 | 7.76 |
+| RBF SVM | 0.862 | 0.969 | 0.779 | 0.947 | 2.00 |
+| 1D-CNN + BiLSTM | 0.767 | 0.939 | 0.755 | 0.881 | 1.09 |
+| 1D-CNN | 0.679 | 0.888 | 0.653 | 0.928 | 0.35 |
+| MLP | 0.657 | 0.867 | 0.761 | 0.901 | 0.16 |
+<!-- BENCHMARK_END -->
+
+The Kaggle CSVs are beat-level and lack patient identifiers. The packaged split does not establish an inter-patient protocol, and its scores are likely optimistic relative to a patient-wise evaluation. Class N accounts for about 83% of the original training rows. Macro-F1 gives each class equal weight. Bootstrap intervals resample beats. Class Q groups heterogeneous signals.
+
+## Reproduce the experiment
 
 ```sh
-python -m src.eda
-python -m src.train --fast-dev-run
-python -m src.evaluate --quick
+python -m pip install -r requirements-dev.txt
+python -m scripts.download_data
+python -m scripts.build_shipped_data
+python -m scripts.run_eda
+python -m scripts.train_all --models all
+python -m scripts.evaluate_all
+python -m scripts.run_studies
+python -m scripts.export_for_app
 python -m pytest -q
+python -m ruff check
 ```
 
-For expanded training and full test evaluation, run `python -m src.train --full` and `python -m src.evaluate`. Supply `--epochs` to change the deep training limit. Full training defaults to a Nyström approximation for the RBF SVM. Add `--svm-exact` to fit an exact kernel on a stratified subset.
+For manual dataset placement, download the Kaggle archive and place `mitbih_train.csv` and `mitbih_test.csv` in `data/raw/`. Use `configs/default.yaml` to change the seed, training settings, and perturbation sample sizes. Run `make setup`, `make data`, `make eda`, `make train`, `make eval`, `make validate`, `make test`, and `make lint` for the corresponding commands. The test suite uses synthetic fixtures and the shipped bundles.
 
-Fitted weights go to `models/`, and training exports the browser models to `web/public/models/`. To rebuild the browser models from existing checkpoints, run `python -m src.export_browser`. The benchmark JSON records the training mode. The CSV summarizes measured metrics. The notebook at `notebooks/01_eda_and_experiments.ipynb` opens the saved figures and tables.
+## Deploy to Streamlit Community Cloud
 
-## Run the FastAPI service
+Deploy the repository's `feature/streamlit-app` branch with main file path `app/Home.py` and Python **3.12**. Set the Streamlit source connection to the GitHub account that administers the repository. A private repo requires Streamlit's private GitHub repository access. [Streamlit deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Connecting a private repo](https://docs.streamlit.io/deploy/streamlit-community-cloud/get-started/connect-your-github-account)
 
-Train the models first and leave the downloaded dataset in `data/raw/` for experimental retraining. Start the API from the repository root.
+For model downloads that can be restored after a Cloud container restarts, set a random server-only `CARDIOTRACE_BUNDLE_KEY` in Streamlit Secrets. The rest of the app works from the checkout alone. Follow the on-screen message to download the checkpoint before leaving the session.
 
-```sh
-python -m uvicorn backend.main:app --port 8000
-```
+Cloud launch awaits authorization of the private source repository.
 
-Copy `web/.env.example` to `web/.env.local` to connect the dashboard and restart the frontend. The service allows local frontend origins by default. To serve a deployed frontend, set `ALLOWED_ORIGINS` to its exact HTTPS origin. For authorized experiments, configure the server-only `RETRAIN_API_KEY` and enter that same key in the Retraining tab. Run one worker when using in-memory activation, which lasts until the API process restarts.
+## Experiment previews
 
-For Docker, use `docker build -f backend/Dockerfile -t cardiotrace-api .` from the repository root after generating reports. Mount locally trained `models/` to `/app/models` and `data/raw/` to `/app/data/raw` or make them available on persistent storage. Do not bake experiment secrets into the image.
+![Class balance and the minority categories](artifacts/eda/figures/class_distribution.png)
 
-## Deploy
+The generated [confusion matrix grid](artifacts/reports/figures/confusion_matrices.png) and [latency comparison](artifacts/reports/figures/f1_vs_latency.png) summarize the same evaluation.
 
-Set the Vercel project Root Directory to `web`. For a CLI deployment, link the configured project and run `npx vercel deploy --prod` from the repository root. Vercel builds the dashboard and copies the WASM runtime from its pinned npm package. All six browser models work with no API URL. Each model downloads the first time you run it. If you host FastAPI separately, set the frontend variable `NEXT_PUBLIC_API_URL` in Vercel and rebuild.
+## Project notes
 
-## Evaluation design
+See the [reuse audit](docs/REUSE_AUDIT.md), [architecture](docs/ARCHITECTURE.md), [report outline](docs/REPORT_OUTLINE.md), [demo script](docs/DEMO_SCRIPT.md), and [data attribution](docs/DATA_ATTRIBUTION.md). The pre-existing [Next.js and FastAPI workflows](docs/LEGACY_FRONTENDS.md) have separate dependencies.
 
-The training CSV is stratified into training, validation, and a reserved experiment-sample pool. Preprocessing and train-time balancing use the training subset. Final metrics use the original held-out Kaggle test CSV, and retraining comparisons use validation data. The online experiment adds a replay sample to uploaded beats and writes a new checkpoint before optional activation.
-
-Sources include the [MIT-BIH Arrhythmia Database](https://physionet.org/content/mitdb/1.0.0/) and [ECG Heartbeat Classification: A Deep Transferable Representation](https://arxiv.org/abs/1805.00794).
+Data and methods are documented by [Fazeli's Kaggle data card](https://www.kaggle.com/datasets/shayanfazeli/heartbeat), [Moody and Mark's MIT-BIH database](https://physionet.org/content/mitdb/1.0.0/), and [Kachuee, Fazeli and Sarrafzadeh](https://arxiv.org/abs/1805.00794).
