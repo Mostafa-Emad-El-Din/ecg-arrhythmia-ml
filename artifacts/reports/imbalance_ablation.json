@@ -1,0 +1,23 @@
+{
+  "protocol": "Random Forest \u00b7 20,000 stratified training beats \u00b7 original validation split",
+  "results": [
+    {
+      "Variant": "Unweighted",
+      "Macro-F1": 0.8051213038260716,
+      "S recall": 0.5859728506787331,
+      "V recall": 0.8479582971329279
+    },
+    {
+      "Variant": "Class weighted",
+      "Macro-F1": 0.865221856055507,
+      "S recall": 0.6244343891402715,
+      "V recall": 0.8792354474370113
+    },
+    {
+      "Variant": "SMOTE + undersampling",
+      "Macro-F1": 0.8243570605892337,
+      "S recall": 0.8099547511312217,
+      "V recall": 0.947002606429192
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "recommended": "xgboost",
+  "models": {
+    "svm_rbf": "models/svm_rbf",
+    "random_forest": "models/random_forest",
+    "xgboost": "models/xgboost",
+    "mlp": "models/mlp",
+    "cnn1d": "models/cnn1d",
+    "cnn_lstm": "models/cnn_lstm"
+  }
+}
