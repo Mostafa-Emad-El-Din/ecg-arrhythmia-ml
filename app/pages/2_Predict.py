@@ -13,13 +13,20 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.components import confusion, get_predictor, init_page, model_label, plot, sample, signal_figure
-from src.ecgml.constants import CLASS_COLORS, CLASS_NAMES, MODEL_IDS, MODEL_LABELS, N_SAMPLES
+from src.ecgml.constants import CLASS_COLORS, CLASS_LONG, CLASS_NAMES, MODEL_IDS, MODEL_LABELS, N_SAMPLES
 from src.ecgml.image import (
     EXAMPLE_DURATION, EXAMPLE_IMAGE, MAX_DURATION, MAX_IMAGE_MIB, MIN_DURATION, ImageBeat, read_image_beat,
 )
-from src.ecgml.inference import BeatsFrame, ECGInputError, read_beats_csv
+from src.ecgml.image_prediction import ImagePrediction, ImagePredictor
+from src.ecgml.inference import ECGInputError, read_beats_csv
 from src.ecgml.metrics import classification_metrics
 from src.ecgml.preprocessing import beat_minmax
+
+
+@st.cache_resource
+def get_image_predictor() -> ImagePredictor:
+    return ImagePredictor.load()
+
 
 def image_input() -> tuple[tuple | None, ImageBeat | None]:
     st.caption("Use a PNG or JPEG crop of one complete beat with a dark trace on a light background. "
@@ -65,22 +72,81 @@ def image_input() -> tuple[tuple | None, ImageBeat | None]:
     return image_key, beat
 
 
+def render_image_prediction(prediction: ImagePrediction, comparison: dict, input_key: tuple, sample_count: int):
+    st.subheader("Image prediction · Research use")
+    if prediction.estimate is None:
+        st.warning("Inconclusive. The image model and the waveform reference assigned different beat types.")
+    else:
+        st.info(f"Research estimate · {prediction.estimate} — {CLASS_LONG[prediction.estimate]}")
+    st.caption("This is one isolated beat. Validation found missed premature atrial and fusion beats. "
+               "A Normal estimate cannot rule out an arrhythmia.")
+    row = {"Beat": 1, "Research estimate": prediction.estimate or "Inconclusive",
+           "Image model": prediction.image_label, "Waveform reference": prediction.reference_label}
+    row.update({f"P({name})": float(score) for name, score in zip(CLASS_NAMES, prediction.scores, strict=True)})
+    if comparison:
+        row.update(comparison)
+        row["All six agree"] = len(set(comparison.values())) == 1
+    table = pd.DataFrame([row])
+    st.metric("Beats", 1)
+    with st.expander("Classifier details"):
+        st.caption("The waveform reference uses the original XGBoost model after aligning the main deflection. "
+                   "The scores are uncalibrated for ECG photos.")
+        st.caption("On 765 rendered crops from annotated ECG records, 162 estimates matched the reference label, "
+                   "130 were incorrect, and 473 were inconclusive.")
+        if comparison:
+            st.caption("The six digital models use the recovered waveform shown in the preview.")
+        st.dataframe(table, hide_index=True, width="stretch", column_config={
+            f"P({name})": st.column_config.NumberColumn(format="percent") for name in CLASS_NAMES
+        })
+        summary = dict(row, input_type="image", crop_duration_s=input_key[1], tilt_correction_deg=input_key[2],
+                       recovered_samples=sample_count)
+        left, right = st.columns(2)
+        left.download_button("Download predictions CSV", table.to_csv(index=False),
+                             "cardiotrace-predictions.csv", "text/csv")
+        right.download_button("Download summary JSON", json.dumps(summary, indent=2),
+                              "cardiotrace-summary.json", "application/json")
+
+
 registry = init_page("Predict beats", "Classify one beat from an ECG image or run predictions on ECG rows from a CSV.")
 source = st.radio("Data source", ["Sample labeled beats", "Sample unlabeled beats", "Upload CSV", "Upload image"],
                   horizontal=True)
 is_image = source == "Upload image"
 if is_image:
+    st.session_state.pop("prediction", None)
     input_key, extracted = image_input()
-    ready = extracted is not None
-else:
-    st.session_state.pop("image_beat", None)
-    uploaded = st.file_uploader("Heartbeat CSV", type=["csv"]) if source == "Upload CSV" else None
-    st.caption("Use one beat per row with 187 amplitude samples at 125 Hz. A labeled CSV adds a final class from 0 to 4.")
-    left, right = st.columns(2)
-    normalize = left.checkbox("Normalize each beat to [0, 1]")
-    drop_invalid = right.checkbox("Skip invalid rows")
-    input_key = (getattr(uploaded, "file_id", None), normalize, drop_invalid)
-    ready = source != "Upload CSV" or uploaded is not None
+    compare = st.checkbox("Compare all six base models")
+    st.caption("The sidebar model selection applies to CSVs and digital samples. Image uploads use the image model.")
+    saved_image = st.session_state.get("image_prediction")
+    if extracted is None or (saved_image is not None and saved_image[0] != (input_key, compare)):
+        st.session_state.pop("image_prediction", None)
+        saved_image = None
+    if st.button("Run predictions", type="primary", disabled=extracted is None):
+        st.session_state.pop("image_prediction", None)
+        saved_image = None
+        try:
+            with st.spinner("Classifying the recovered beat…"):
+                prediction = get_image_predictor().predict(extracted)
+                comparison = {
+                    f"Digital {MODEL_LABELS[name]}": str(get_predictor(registry, name).predict(
+                        extracted.samples[None, :]
+                    ).pred_names[0]) for name in MODEL_IDS
+                } if compare else {}
+                saved_image = st.session_state.image_prediction = ((input_key, compare), prediction, comparison)
+        except (OSError, ValueError, KeyError, RuntimeError) as error:
+            st.error(f"Could not run image prediction. Check that the application bundles are installed. {error}")
+    if saved_image is not None:
+        render_image_prediction(saved_image[1], saved_image[2], input_key, extracted.sample_count)
+    st.stop()
+
+st.session_state.pop("image_beat", None)
+st.session_state.pop("image_prediction", None)
+uploaded = st.file_uploader("Heartbeat CSV", type=["csv"]) if source == "Upload CSV" else None
+st.caption("Use one beat per row with 187 amplitude samples at 125 Hz. A labeled CSV adds a final class from 0 to 4.")
+left, right = st.columns(2)
+normalize = left.checkbox("Normalize each beat to [0, 1]")
+drop_invalid = right.checkbox("Skip invalid rows")
+input_key = (getattr(uploaded, "file_id", None), normalize, drop_invalid)
+ready = source != "Upload CSV" or uploaded is not None
 
 prediction_source = (source, input_key)
 if st.session_state.get("prediction_source") != prediction_source or not ready:
@@ -93,20 +159,16 @@ if registry.active is None:
 if st.button("Run predictions", type="primary", disabled=not ready):
     st.session_state.pop("prediction", None)
     try:
-        if is_image:
-            x = extracted.samples[None, :]
-            frame = BeatsFrame(x, None, [], np.array([1], dtype=np.int64))
+        if uploaded is not None:
+            data = uploaded.getvalue()
         else:
-            if uploaded is not None:
-                data = uploaded.getvalue()
-            else:
-                name = ("sample_beats_labeled.csv" if source.startswith("Sample labeled")
-                        else "sample_beats_unlabeled.csv")
-                data = sample(name)
-            frame = read_beats_csv(data, drop_invalid=drop_invalid)
-            x = beat_minmax(frame.X) if normalize else frame.X
+            name = ("sample_beats_labeled.csv" if source.startswith("Sample labeled")
+                    else "sample_beats_unlabeled.csv")
+            data = sample(name)
+        frame = read_beats_csv(data, drop_invalid=drop_invalid)
+        x = beat_minmax(frame.X) if normalize else frame.X
         selected = registry.active
-        with st.spinner("Classifying the recovered beat…" if is_image else "Classifying heartbeat rows…"):
+        with st.spinner("Classifying heartbeat rows…"):
             value = get_predictor(registry, selected).predict(x)
             comparison = {}
             if compare:
@@ -144,7 +206,7 @@ distribution.update_layout(yaxis_title="Predicted beats")
 plot(distribution, key="pred_counts", height=260)
 
 names = list(CLASS_NAMES)
-row_label = "Beat" if is_image else "CSV line"
+row_label = "CSV line"
 table = pd.DataFrame({row_label: frame.row_numbers, "Predicted": result.pred_names, "Score": result.confidence})
 if frame.y is not None:
     table["True class"] = np.asarray(CLASS_NAMES)[frame.y]
@@ -155,11 +217,7 @@ if comparison:
         table[label] = predictions
     predicted_models = np.column_stack(list(comparison.values()))
     table["All six agree"] = (predicted_models == predicted_models[:, :1]).all(axis=1)
-    if is_image:
-        st.caption("All six base models agree on this beat." if table["All six agree"].iloc[0]
-                   else "The six base models assigned different classes to this beat.")
-    else:
-        st.caption(f"All six base models agree on {table['All six agree'].mean():.1%} of these rows.")
+    st.caption(f"All six base models agree on {table['All six agree'].mean():.1%} of these rows.")
 filter_classes = st.multiselect("Filter results by predicted class", names, default=names)
 visible = table[table["Predicted"].isin(filter_classes)].head(2500)
 styled = visible.style.map(lambda name: f"color:{CLASS_COLORS[name]};font-weight:700", subset=["Predicted"])
@@ -186,9 +244,6 @@ summary = {
     "mean_score": float(result.confidence.mean()), "latency_ms": result.latency_ms,
     "all_model_agreement": float(table["All six agree"].mean()) if comparison else None,
 }
-if is_image:
-    summary.update(input_type="image", crop_duration_s=input_key[1], tilt_correction_deg=input_key[2],
-                   recovered_samples=extracted.sample_count)
 if frame.y is not None:
     metrics = classification_metrics(frame.y, result.probs)
     summary["labeled_metrics"] = metrics

@@ -25,7 +25,11 @@ Open the address printed by Streamlit. With GNU Make, use `make app` after insta
 
 A prediction CSV contains 187 finite amplitude columns per beat at 125 Hz. An optional 188th column contains the class as an integer. The app accepts up to 50,000 data rows and 50 MB per CSV. Retraining requires at least 200 labeled rows from at least two classes.
 
-For an image, choose **Predict → Upload image** and select a PNG or JPEG up to 4 MiB. Crop one dark beat on a light background. Enter the duration across the crop and adjust tilt if needed. Select **Extract waveform**, review the recovered trace, then select **Run predictions**. **Use the example image** loads the shipped 0.416-second crop. Streamlit processes images on the server and samples the recovered waveform to match the models' input. The benchmark uses digital heartbeat rows.
+For an image, choose **Predict → Upload image** and select a PNG or JPEG up to 4 MiB. Crop one dark beat on a light background. Enter the duration across the crop and adjust tilt if needed. Select **Extract waveform**, review the recovered trace, then select **Run predictions**. **Use the example image** loads the shipped 0.416-second crop. Streamlit processes images on the server.
+
+Image mode uses an XGBoost model trained on time-shifted, noisy waveform crops. It compares its prediction with the digital XGBoost model after aligning the main deflection. A disagreement produces an **Inconclusive** result. Agreement is a research estimate. On 765 rendered crops from the image model's held-out records, 162 estimates matched the reference label, 130 were incorrect, and 473 were inconclusive. Atrial and fusion beats remain difficult to distinguish from a single crop. [PhysioNet MIT-BIH Arrhythmia Database](https://physionet.org/content/mitdb/1.0.0/)
+
+To rebuild the image artifact, install `wfdb==6.3.0` in the training environment and run `python -m scripts.train_image_model path/to/mit-bih-arrhythmia-database-1.0.0`. The image model uses a record-level partition and keeps records 201 and 202 from the same subject together in the test set. The legacy digital XGBoost artifact uses the original beat-level split.
 
 | ID | Code | AAMI class |
 |---|---|---|
