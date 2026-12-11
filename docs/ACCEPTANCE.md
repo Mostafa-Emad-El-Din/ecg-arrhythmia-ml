@@ -12,6 +12,6 @@
 | Local lint and tests | Pass. Ruff passed. The clean checkout passed 35 tests and skipped 15 optional legacy tests that require original raw data or checkpoints. |
 | GitHub Actions | Configured on Python 3.12. The workflow runs lint, all tests, and portable artifact checks. |
 | Documentation | README, metrics, dataset caveats, workflow commands, a dashboard screenshot, architecture, report outline, and demo script are available. |
-| Community Cloud | Requires Streamlit sign-in and access to the private GitHub repo. The verified local entry point is `make app` or `python -m streamlit run app/Home.py`. |
+| Community Cloud | Private deployment on Streamlit Community Cloud using Python 3.12. The live check covered every page, six-model prediction, and an XGBoost adaptation followed by prediction. [Open the hosted app](https://cardiotrace-team8.streamlit.app/). |
 
 The shipped model library versions determine the deployment version. XGBoost and PyWavelets use Python 3.12 builds to match the trained bundles. Adaptive uploads are held temporarily by the worker, and its documented replay ratio and holdout protections are independent of the frozen benchmark.

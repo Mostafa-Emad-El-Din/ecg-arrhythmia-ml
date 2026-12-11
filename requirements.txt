@@ -9,5 +9,5 @@ xgboost-cpu==3.4.1
 joblib==1.5.3
 torch==2.10.0+cpu
 PyYAML==6.0.3
-streamlit==1.59.1
+streamlit==1.68.0
 plotly==6.8.0

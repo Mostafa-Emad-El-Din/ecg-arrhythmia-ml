@@ -73,7 +73,7 @@ Deploy the repository's `feature/streamlit-app` branch with main file path `app/
 
 For model downloads that can be restored after a Cloud container restarts, set a random server-only `CARDIOTRACE_BUNDLE_KEY` in Streamlit Secrets. The rest of the app works from the checkout alone. Follow the on-screen message to download the checkpoint before leaving the session.
 
-Cloud launch awaits authorization of the private source repository.
+The private deployment is available to authorized viewers. [Open CardioTrace on Streamlit Community Cloud](https://cardiotrace-team8.streamlit.app/).
 
 ## Streamlit preview
 
