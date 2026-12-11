@@ -1,5 +1,5 @@
 **
-!requirements.txt
+!requirements-legacy.txt
 !src
 !src/**
 !backend

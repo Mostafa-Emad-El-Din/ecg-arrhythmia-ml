@@ -15,3 +15,5 @@ node_modules/
 *.tsbuildinfo
 next-env.d.ts
 .ipynb_checkpoints/
+/artifacts/user_models/
+/artifacts/.pending/

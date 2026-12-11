@@ -1,0 +1,43 @@
+seed: 42
+validation_fraction: 0.2
+demo_reserve: 500
+runtime:
+  threads: 4
+preprocessing:
+  smooth: false
+  window: 7
+  poly: 3
+features:
+  mode: both
+svm_rbf:
+  C: 10
+  candidates: [1, 10, 100]
+  gamma: scale
+  normal_cap: 15000
+random_forest:
+  n_estimators: 180
+  max_depth: 24
+  min_samples_leaf: 2
+xgboost:
+  n_estimators: 500
+  max_depth: 8
+  learning_rate: 0.1
+  subsample: 0.8
+  colsample_bytree: 0.8
+  early_stopping_rounds: 18
+deep:
+  epochs: 8
+  patience: 6
+  batch_size: 256
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  focal_gamma: 0
+  weighted_sampler: false
+  augment: false
+evaluate:
+  latency_trials: 300
+  bootstrap_trials: 200
+  robustness_size: 5000
+retrain:
+  timeout: 600
+  fine_tune_lr: 0.0001
