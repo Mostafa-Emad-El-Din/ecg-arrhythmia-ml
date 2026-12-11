@@ -1,6 +1,6 @@
 # CardioTrace · ECG Research Lab
 
-CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeat rows into the five AAMI classes. It includes exploratory plots, six CPU inference models, held-out benchmarks, CSV prediction, and in-app adaptation with replay.
+CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeats into the five AAMI classes. It includes exploratory plots, six CPU inference models, held-out benchmarks, CSV and image prediction, and in-app adaptation with replay.
 
 **Educational/research prototype. Not a medical device. Not for clinical decisions.**
 
@@ -19,11 +19,13 @@ Open the address printed by Streamlit. With GNU Make, use `make app` after insta
 |---|---|
 | Home | See the leading models, an example beat, and the AAMI class legend. |
 | Explore data | Inspect class imbalance, mean and individual beats, signal quality, feature relationships, embeddings, and smoothing. |
-| Predict | Upload a CSV or choose a sample, compare all six models, inspect individual waveforms and scores, and export CSV or JSON. |
+| Predict | Upload a CSV or a cropped ECG image, compare all six models, inspect waveforms and scores, and export CSV or JSON. |
 | Benchmarks | Compare Macro-F1, per-class recall, PR curves, confusion matrices, CPU cost, robustness, and ablations. |
 | Retrain | Adapt a base model on labeled data, compare it on two holdouts, and activate, export or restore the model. |
 
 A prediction CSV contains 187 finite amplitude columns per beat at 125 Hz. An optional 188th column contains the class as an integer. The app accepts up to 50,000 data rows and 50 MB per CSV. Retraining requires at least 200 labeled rows from at least two classes.
+
+For an image, choose **Predict → Upload image** and select a PNG or JPEG up to 4 MiB. Crop one dark beat on a light background. Enter the duration across the crop and adjust tilt if needed. Select **Extract waveform**, review the recovered trace, then select **Run predictions**. **Use the example image** loads the shipped 0.416-second crop. Streamlit processes images on the server and samples the recovered waveform to match the models' input. The benchmark uses digital heartbeat rows.
 
 | ID | Code | AAMI class |
 |---|---|---|

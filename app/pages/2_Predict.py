@@ -2,6 +2,7 @@
 
 import json
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -12,35 +13,100 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.components import confusion, get_predictor, init_page, model_label, plot, sample, signal_figure
-from src.ecgml.constants import CLASS_COLORS, CLASS_NAMES, MODEL_IDS, MODEL_LABELS
-from src.ecgml.inference import ECGInputError, read_beats_csv
+from src.ecgml.constants import CLASS_COLORS, CLASS_NAMES, MODEL_IDS, MODEL_LABELS, N_SAMPLES
+from src.ecgml.image import (
+    EXAMPLE_DURATION, EXAMPLE_IMAGE, MAX_DURATION, MAX_IMAGE_MIB, MIN_DURATION, ImageBeat, read_image_beat,
+)
+from src.ecgml.inference import BeatsFrame, ECGInputError, read_beats_csv
 from src.ecgml.metrics import classification_metrics
 from src.ecgml.preprocessing import beat_minmax
 
-registry = init_page("Predict beats", "Upload single-beat ECG rows, run a model, and inspect the class assigned to each beat.")
-source = st.radio("Data source", ["Sample labeled beats", "Sample unlabeled beats", "Upload CSV"], horizontal=True)
-uploaded = st.file_uploader("Heartbeat CSV", type=["csv"]) if source == "Upload CSV" else None
-st.caption("Use one beat per row with 187 amplitude samples at 125 Hz. A labeled CSV adds a final column with class 0–4.")
-left, right = st.columns(2)
-normalize = left.checkbox("Normalize each beat to [0, 1]")
-drop_invalid = right.checkbox("Skip invalid rows")
+def image_input() -> tuple[tuple | None, ImageBeat | None]:
+    st.caption("Use a PNG or JPEG crop of one complete beat with a dark trace on a light background. "
+               "Images are processed by the Streamlit server.")
+    use_example = st.radio("Image source", ["Upload a file", "Use the example image"], horizontal=True) != "Upload a file"
+    if use_example:
+        payload = EXAMPLE_IMAGE.read_bytes()
+        st.caption("The example crop shows 0.416 seconds.")
+    else:
+        uploaded_image = st.file_uploader("ECG image", type=["png", "jpg", "jpeg"], max_upload_size=MAX_IMAGE_MIB)
+        payload = uploaded_image.getvalue() if uploaded_image is not None else None
+
+    left, right = st.columns(2)
+    duration = left.number_input("Crop duration (seconds)", MIN_DURATION, MAX_DURATION,
+                                 EXAMPLE_DURATION if use_example else None, step=0.001, format="%.3f",
+                                 key="example_duration" if use_example else "upload_duration",
+                                 help="Enter the elapsed time across the crop from the ECG time scale.")
+    rotation = right.number_input("Tilt correction (degrees)", -30.0, 30.0, 0.0, step=1.0,
+                                  help="Positive values rotate the crop counterclockwise.")
+    image_key = (sha256(payload).digest(), duration, rotation) if payload is not None and duration is not None else None
+    preview = st.session_state.get("image_beat")
+    if preview is not None and preview[0] != image_key:
+        st.session_state.pop("image_beat")
+        preview = None
+    if st.button("Extract waveform", disabled=image_key is None):
+        try:
+            beat = read_image_beat(payload, duration, rotation)
+            preview = st.session_state.image_beat = (image_key, beat)
+        except ECGInputError as error:
+            st.session_state.pop("image_beat", None)
+            preview = None
+            st.error(str(error))
+    if preview is None:
+        return image_key, None
+
+    beat = preview[1]
+    st.subheader("Review the recovered waveform")
+    left, right = st.columns(2)
+    left.image(beat.crop, caption="ECG crop used for extraction", width="stretch")
+    with right:
+        plot(signal_figure({"Recovered beat": beat.samples}), key="image_waveform", height=260)
+        st.caption(f"{beat.sample_count} recovered samples at 125 Hz. The model input is padded to {N_SAMPLES} samples.")
+    return image_key, beat
+
+
+registry = init_page("Predict beats", "Classify one beat from an ECG image or run predictions on ECG rows from a CSV.")
+source = st.radio("Data source", ["Sample labeled beats", "Sample unlabeled beats", "Upload CSV", "Upload image"],
+                  horizontal=True)
+is_image = source == "Upload image"
+if is_image:
+    input_key, extracted = image_input()
+    ready = extracted is not None
+else:
+    st.session_state.pop("image_beat", None)
+    uploaded = st.file_uploader("Heartbeat CSV", type=["csv"]) if source == "Upload CSV" else None
+    st.caption("Use one beat per row with 187 amplitude samples at 125 Hz. A labeled CSV adds a final class from 0 to 4.")
+    left, right = st.columns(2)
+    normalize = left.checkbox("Normalize each beat to [0, 1]")
+    drop_invalid = right.checkbox("Skip invalid rows")
+    input_key = (getattr(uploaded, "file_id", None), normalize, drop_invalid)
+    ready = source != "Upload CSV" or uploaded is not None
+
+prediction_source = (source, input_key)
+if st.session_state.get("prediction_source") != prediction_source or not ready:
+    st.session_state.pop("prediction", None)
 compare = st.checkbox("Compare all six base models")
 if registry.active is None:
     st.error("Train and evaluate the six model bundles before running predictions.")
     st.stop()
 
-if st.button("Run predictions", type="primary", disabled=source == "Upload CSV" and uploaded is None):
+if st.button("Run predictions", type="primary", disabled=not ready):
     st.session_state.pop("prediction", None)
     try:
-        if uploaded is not None:
-            data = uploaded.getvalue()
+        if is_image:
+            x = extracted.samples[None, :]
+            frame = BeatsFrame(x, None, [], np.array([1], dtype=np.int64))
         else:
-            name = "sample_beats_labeled.csv" if source.startswith("Sample labeled") else "sample_beats_unlabeled.csv"
-            data = sample(name)
-        frame = read_beats_csv(data, drop_invalid=drop_invalid)
-        x = beat_minmax(frame.X) if normalize else frame.X
+            if uploaded is not None:
+                data = uploaded.getvalue()
+            else:
+                name = ("sample_beats_labeled.csv" if source.startswith("Sample labeled")
+                        else "sample_beats_unlabeled.csv")
+                data = sample(name)
+            frame = read_beats_csv(data, drop_invalid=drop_invalid)
+            x = beat_minmax(frame.X) if normalize else frame.X
         selected = registry.active
-        with st.spinner("Classifying heartbeat rows…"):
+        with st.spinner("Classifying the recovered beat…" if is_image else "Classifying heartbeat rows…"):
             value = get_predictor(registry, selected).predict(x)
             comparison = {}
             if compare:
@@ -48,6 +114,7 @@ if st.button("Run predictions", type="primary", disabled=source == "Upload CSV" 
                     comparison[MODEL_LABELS[name]] = (value.pred_names if name == selected else
                                                       get_predictor(registry, name).predict(x).pred_names)
         st.session_state.prediction = (x, frame, selected, value, comparison)
+        st.session_state.prediction_source = prediction_source
     except ECGInputError as error:
         st.error(str(error))
     except (OSError, ValueError, KeyError, RuntimeError) as error:
@@ -77,7 +144,8 @@ distribution.update_layout(yaxis_title="Predicted beats")
 plot(distribution, key="pred_counts", height=260)
 
 names = list(CLASS_NAMES)
-table = pd.DataFrame({"CSV line": frame.row_numbers, "Predicted": result.pred_names, "Score": result.confidence})
+row_label = "Beat" if is_image else "CSV line"
+table = pd.DataFrame({row_label: frame.row_numbers, "Predicted": result.pred_names, "Score": result.confidence})
 if frame.y is not None:
     table["True class"] = np.asarray(CLASS_NAMES)[frame.y]
 for i, name in enumerate(names):
@@ -87,7 +155,11 @@ if comparison:
         table[label] = predictions
     predicted_models = np.column_stack(list(comparison.values()))
     table["All six agree"] = (predicted_models == predicted_models[:, :1]).all(axis=1)
-    st.caption(f"All six base models agree on {table['All six agree'].mean():.1%} of these rows.")
+    if is_image:
+        st.caption("All six base models agree on this beat." if table["All six agree"].iloc[0]
+                   else "The six base models assigned different classes to this beat.")
+    else:
+        st.caption(f"All six base models agree on {table['All six agree'].mean():.1%} of these rows.")
 filter_classes = st.multiselect("Filter results by predicted class", names, default=names)
 visible = table[table["Predicted"].isin(filter_classes)].head(2500)
 styled = visible.style.map(lambda name: f"color:{CLASS_COLORS[name]};font-weight:700", subset=["Predicted"])
@@ -101,7 +173,7 @@ st.subheader("Beat viewer")
 i = int(st.number_input("Beat number", min_value=1, max_value=len(x), step=1)) - 1
 prediction = result.pred_names[i]
 actual = f" · True class {names[frame.y[i]]}" if frame.y is not None else ""
-st.caption(f"CSV line {frame.row_numbers[i]} · Predicted {prediction}{actual}")
+st.caption(f"{row_label} {frame.row_numbers[i]} · Predicted {prediction}{actual}")
 left, right = st.columns([2, 1])
 with left:
     plot(signal_figure({prediction: x[i]}), key="view_beat")
@@ -114,6 +186,9 @@ summary = {
     "mean_score": float(result.confidence.mean()), "latency_ms": result.latency_ms,
     "all_model_agreement": float(table["All six agree"].mean()) if comparison else None,
 }
+if is_image:
+    summary.update(input_type="image", crop_duration_s=input_key[1], tilt_correction_deg=input_key[2],
+                   recovered_samples=extracted.sample_count)
 if frame.y is not None:
     metrics = classification_metrics(frame.y, result.probs)
     summary["labeled_metrics"] = metrics

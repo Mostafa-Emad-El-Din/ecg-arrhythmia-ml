@@ -6,6 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.ecgml.config import ROOT, SHIPPED
+from src.ecgml.image import EXAMPLE_DURATION, EXAMPLE_IMAGE
 
 
 @pytest.mark.parametrize(("page", "title"), [
@@ -47,3 +48,43 @@ def test_file_upload_and_bad_input():
     app.button[0].click().run()
     assert not app.exception
     assert "187 samples" in app.error[0].value
+
+
+def test_image_upload_preview_and_prediction():
+    app = AppTest.from_file(str(ROOT / "app/pages/2_Predict.py"), default_timeout=45).run()
+    app.radio[0].set_value("Upload image").run()
+    app.file_uploader[0].set_value((EXAMPLE_IMAGE.name, EXAMPLE_IMAGE.read_bytes(), "image/png")).run()
+    assert app.button[0].disabled
+    app.number_input[0].set_value(EXAMPLE_DURATION).run()
+    app.button[0].click().run()
+    assert not app.exception
+    assert any(heading.value == "Review the recovered waveform" for heading in app.subheader)
+    assert not app.button[1].disabled
+    app.checkbox[0].check()
+    app.button[1].click().run()
+    assert not app.exception
+    assert not app.error
+    assert app.metric[0].value == "1"
+    headers = app.dataframe[0].value.columns
+    assert "Beat" in headers
+    assert "CSV line" not in headers
+    assert "All six agree" in headers
+    app.number_input[0].set_value(0.42).run()
+    assert app.button[1].disabled
+    assert not app.metric
+
+
+def test_image_example_and_bad_upload():
+    app = AppTest.from_file(str(ROOT / "app/pages/2_Predict.py"), default_timeout=45).run()
+    app.radio[0].set_value("Upload image").run()
+    app.number_input[0].set_value(EXAMPLE_DURATION).run()
+    app.file_uploader[0].set_value(("broken.png", b"invalid", "image/png")).run()
+    app.button[0].click().run()
+    assert not app.exception
+    assert "intact PNG or JPEG" in app.error[0].value
+    assert app.button[1].disabled
+    app.radio[1].set_value("Use the example image").run()
+    app.button[0].click().run()
+    assert not app.exception
+    assert not app.error
+    assert not app.button[1].disabled

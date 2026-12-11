@@ -2,6 +2,7 @@
 
 from src.ecgml.config import ARTIFACTS, SHIPPED
 from src.ecgml.constants import MODEL_IDS
+from src.ecgml.image import EXAMPLE_DURATION, EXAMPLE_IMAGE, read_image_beat
 from src.ecgml.inference import Predictor, read_beats_csv
 from src.ecgml.registry import Registry
 from src.ecgml.retrain import load_subset
@@ -18,11 +19,13 @@ def main() -> None:
     samples = read_beats_csv(SHIPPED / "sample_beats_labeled.csv")
     read_beats_csv(SHIPPED / "sample_beats_unlabeled.csv")
     read_beats_csv(SHIPPED / "sample_retrain.csv")
+    example = read_image_beat(EXAMPLE_IMAGE.read_bytes(), EXAMPLE_DURATION)
+    probe = np.vstack((samples.X[:5], example.samples))
     for split in ("base", "test"):
         load_subset(SHIPPED / f"{split}_subset.npz")
     for name in MODEL_IDS:
         predictor = Predictor.load(name)
-        scores = predictor.predict(samples.X[:5]).probs
+        scores = predictor.predict(probe).probs
         np.testing.assert_allclose(scores.sum(axis=1), 1.0, atol=1e-5)
     for filename in ("eda/signals.json", "eda/embedding.json", "reports/benchmark.json",
                      "reports/feature_ablation.json", "reports/imbalance_ablation.json", "reports/retrain_demo.json"):
