@@ -4,6 +4,8 @@ CardioTrace is Team 8's Streamlit research app for classifying segmented, single
 
 **Educational/research prototype. Not a medical device. Not for clinical decisions.**
 
+New to ECG classification or presenting the project? Read the [CardioTrace model guide](docs/MODEL_GUIDE.md) for the demo, model explanations, source code, and fitted settings.
+
 ## Run locally
 
 Use Python 3.12. The checkout contains the six fitted bundles and their associated reports, demo CSVs, and replay data.
