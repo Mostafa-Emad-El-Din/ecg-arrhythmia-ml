@@ -1,6 +1,6 @@
 # CardioTrace model guide
 
-CardioTrace takes **one pre-segmented ECG heartbeat** and estimates its beat type. In the app, a CSV can contain many beats, one per row. An image must contain a crop of a single beat. The software is a course research prototype. A beat estimate cannot diagnose a person or rule out an arrhythmia.
+CardioTrace takes **one pre-segmented ECG heartbeat** and estimates its beat type. In the app, a CSV can contain many beats, one per row. The software is a course research prototype. A beat estimate cannot diagnose a person or rule out an arrhythmia.
 
 To try it, open **Predict**, select **Sample labeled beats**, and click **Run predictions**. The table shows the model’s prediction and the saved answer for each beat. Turn on **Compare all base models** to see where their answers differ. [Open CardioTrace](https://cardiotrace-team8.streamlit.app/Predict)
 
@@ -22,9 +22,6 @@ flowchart LR
     V --> P[Apply the selected model's preprocessing]
     P --> M[Run the fitted model]
     M --> C[Return the highest-scoring beat class]
-    IMG[Single-beat image crop] --> E[Extract the waveform]
-    E --> I[Run the image model and aligned reference]
-    I --> A[Return a research estimate or Inconclusive]
 ```
 
 **Training** means learning a model’s internal weights or rules from known examples. A **hyperparameter** is a setting chosen before or during training, such as tree depth or learning rate. CardioTrace uses training beats to fit the models, validation beats to choose settings and checkpoints, and the official test beats to compare the fitted models. The splitter reserves 500 training-file beats for the adaptation demo, then sets aside 20% of the rest for validation using seed `42`. [Data split](../src/ecgml/data.py) · [Training settings](../configs/default.yaml) · [Model training](../src/ecgml/train.py)
@@ -91,15 +88,17 @@ The convolution layers use **32, 32, 64, 64 and 128 channels** with filter width
 
 Both neural models trained with **Adam** for up to **8 epochs** using batches of **256 beats**. An epoch is one pass through the training rows. The starting learning rate was **0.001**, and weight decay was **0.0001**. Training uses class-weighted cross-entropy, which penalizes wrong class scores while giving rare classes greater influence. The trainer keeps the checkpoint with the best validation Macro-F1. Learning-rate reduction uses patience `2` and early stopping uses patience `6`. Waveform augmentation and the weighted sampler were off for these saved bundles. [PyTorch trainer](../src/ecgml/models/deep.py#L31) · [Default neural settings](../configs/default.yaml#L33)
 
-## The separate classifier for ECG images
+## ECG image research experiment
 
-1. `read_image_beat` opens a PNG or JPEG, finds the dark trace against the background, uses the crop duration to resample it at **125 Hz**, and pads it to 187 values. Check the recovered waveform in the app before predicting. [Image reader](../src/ecgml/image.py#L33)
+The repository includes an offline experiment for crops of individual ECG beats.
+
+1. `read_image_beat` opens a PNG or JPEG, finds the dark trace against the background, uses the crop duration to resample it at **125 Hz**, and pads it to 187 values. [Image reader](../src/ecgml/image.py#L33)
 2. `crop_features` locates the strongest local deflection. It measures waveform shape and slope in a fixed window around that point. A separate XGBoost model scores those crop features. Its training waveform crops come from annotated MIT-BIH records with simulated crop shifts, noise and polarity variation. [Image features and model](../src/ecgml/image_prediction.py#L34) · [Image training script](../scripts/train_image_model.py)
-3. The digital XGBoost model supplies a second estimate after the main deflection is moved near the start of its input. The app displays an illustrative class if the two agree and **Inconclusive** if they disagree. The crop usually cannot show how early the beat was relative to its neighbors, which matters for premature atrial beats. [Agreement and alignment](../src/ecgml/image_prediction.py#L22)
+3. The digital XGBoost model supplies a second estimate after the main deflection is moved near the start of its input. The experiment returns a class when both models agree. A disagreement is inconclusive. The crop usually cannot show how early the beat was relative to its neighbors, which matters for premature atrial beats. [Agreement and alignment](../src/ecgml/image_prediction.py#L22)
 
-The image model uses **250 rounds**, depth **5**, learning rate **0.085**, `subsample=0.9`, `colsample_bytree=0.9`, and seed **42**. Its model file is `artifacts/image_model.ubj`. The trainer includes examples both with and without surrounding-beat timing. The deployed crop path supplies missing values for those timing features. [Image training parameters](../scripts/train_image_model.py#L79)
+The image model uses **250 rounds**, depth **5**, learning rate **0.085**, `subsample=0.9`, `colsample_bytree=0.9`, and seed **42**. Its model file is `artifacts/image_model.ubj`. The trainer includes examples both with and without surrounding-beat timing. Inference on single-beat crops supplies missing values for those timing features. [Image training parameters](../scripts/train_image_model.py#L79)
 
-On 765 digitally rendered crops from the image model’s held-out records, the app produced **162 correct estimates, 130 incorrect estimates, and 473 inconclusive results**. The image feature is for demonstration and experimentation. [Image evaluation notes](../README.md#run-locally)
+On 765 digitally rendered crops from the image model’s held-out records, the experiment produced **162 correct estimates, 130 incorrect estimates, and 473 inconclusive results**.
 
 ## How to read the digital benchmark
 

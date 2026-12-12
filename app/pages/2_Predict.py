@@ -2,7 +2,6 @@
 
 import json
 import sys
-from hashlib import sha256
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -13,133 +12,14 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.components import confusion, get_predictor, init_page, model_label, plot, sample, signal_figure
-from src.ecgml.constants import CLASS_COLORS, CLASS_LONG, CLASS_NAMES, MODEL_IDS, MODEL_LABELS, N_SAMPLES
-from src.ecgml.image import (
-    EXAMPLE_DURATION, EXAMPLE_IMAGE, MAX_DURATION, MAX_IMAGE_MIB, MIN_DURATION, ImageBeat, read_image_beat,
-)
-from src.ecgml.image_prediction import ImagePrediction, ImagePredictor
+from src.ecgml.constants import CLASS_COLORS, CLASS_NAMES, MODEL_IDS, MODEL_LABELS
 from src.ecgml.inference import ECGInputError, read_beats_csv
 from src.ecgml.metrics import classification_metrics
 from src.ecgml.preprocessing import beat_minmax
 
 
-@st.cache_resource
-def get_image_predictor() -> ImagePredictor:
-    return ImagePredictor.load()
-
-
-def image_input() -> tuple[tuple | None, ImageBeat | None]:
-    st.caption("Use a PNG or JPEG crop of one complete beat with a dark trace on a light background. "
-               "Images are processed by the Streamlit server.")
-    use_example = st.radio("Image source", ["Upload a file", "Use the example image"], horizontal=True) != "Upload a file"
-    if use_example:
-        payload = EXAMPLE_IMAGE.read_bytes()
-        st.caption("The example crop shows 0.416 seconds.")
-    else:
-        uploaded_image = st.file_uploader("ECG image", type=["png", "jpg", "jpeg"], max_upload_size=MAX_IMAGE_MIB)
-        payload = uploaded_image.getvalue() if uploaded_image is not None else None
-
-    left, right = st.columns(2)
-    duration = left.number_input("Crop duration (seconds)", MIN_DURATION, MAX_DURATION,
-                                 EXAMPLE_DURATION if use_example else None, step=0.001, format="%.3f",
-                                 key="example_duration" if use_example else "upload_duration",
-                                 help="Enter the elapsed time across the crop from the ECG time scale.")
-    rotation = right.number_input("Tilt correction (degrees)", -30.0, 30.0, 0.0, step=1.0,
-                                  help="Positive values rotate the crop counterclockwise.")
-    image_key = (sha256(payload).digest(), duration, rotation) if payload is not None and duration is not None else None
-    preview = st.session_state.get("image_beat")
-    if preview is not None and preview[0] != image_key:
-        st.session_state.pop("image_beat")
-        preview = None
-    if st.button("Extract waveform", disabled=image_key is None):
-        try:
-            beat = read_image_beat(payload, duration, rotation)
-            preview = st.session_state.image_beat = (image_key, beat)
-        except ECGInputError as error:
-            st.session_state.pop("image_beat", None)
-            preview = None
-            st.error(str(error))
-    if preview is None:
-        return image_key, None
-
-    beat = preview[1]
-    st.subheader("Review the recovered waveform")
-    left, right = st.columns(2)
-    left.image(beat.crop, caption="ECG crop used for extraction", width="stretch")
-    with right:
-        plot(signal_figure({"Recovered beat": beat.samples}), key="image_waveform", height=260)
-        st.caption(f"{beat.sample_count} recovered samples at 125 Hz. The model input is padded to {N_SAMPLES} samples.")
-    return image_key, beat
-
-
-def render_image_prediction(prediction: ImagePrediction, comparison: dict, input_key: tuple, sample_count: int):
-    st.subheader("Image prediction · Research use")
-    if prediction.estimate is None:
-        st.warning("Inconclusive. The image model and the waveform reference assigned different beat types.")
-    else:
-        st.info(f"Research estimate · {prediction.estimate} — {CLASS_LONG[prediction.estimate]}")
-    st.caption("This is one isolated beat. Validation found missed premature atrial and fusion beats. "
-               "A Normal estimate cannot rule out an arrhythmia.")
-    row = {"Beat": 1, "Research estimate": prediction.estimate or "Inconclusive",
-           "Image model": prediction.image_label, "Waveform reference": prediction.reference_label}
-    row.update({f"P({name})": float(score) for name, score in zip(CLASS_NAMES, prediction.scores, strict=True)})
-    if comparison:
-        row.update(comparison)
-        row["All models agree"] = len(set(comparison.values())) == 1
-    table = pd.DataFrame([row])
-    st.metric("Beats", 1)
-    with st.expander("Classifier details"):
-        st.caption("The waveform reference uses the original XGBoost model after aligning the main deflection. "
-                   "The scores are uncalibrated for ECG photos.")
-        st.caption("On 765 rendered crops from annotated ECG records, 162 estimates matched the reference label, "
-                   "130 were incorrect, and 473 were inconclusive.")
-        if comparison:
-            st.caption("The base digital models use the recovered waveform shown in the preview.")
-        st.dataframe(table, hide_index=True, width="stretch", column_config={
-            f"P({name})": st.column_config.NumberColumn(format="percent") for name in CLASS_NAMES
-        })
-        summary = dict(row, input_type="image", crop_duration_s=input_key[1], tilt_correction_deg=input_key[2],
-                       recovered_samples=sample_count)
-        left, right = st.columns(2)
-        left.download_button("Download predictions CSV", table.to_csv(index=False),
-                             "cardiotrace-predictions.csv", "text/csv")
-        right.download_button("Download summary JSON", json.dumps(summary, indent=2),
-                              "cardiotrace-summary.json", "application/json")
-
-
-registry = init_page("Predict beats", "Classify one beat from an ECG image or run predictions on ECG rows from a CSV.")
-source = st.radio("Data source", ["Sample labeled beats", "Sample unlabeled beats", "Upload CSV", "Upload image"],
-                  horizontal=True)
-is_image = source == "Upload image"
-if is_image:
-    st.session_state.pop("prediction", None)
-    input_key, extracted = image_input()
-    compare = st.checkbox("Compare all base models")
-    st.caption("The sidebar model selection applies to CSVs and digital samples. Image uploads use the image model.")
-    saved_image = st.session_state.get("image_prediction")
-    if extracted is None or (saved_image is not None and saved_image[0] != (input_key, compare)):
-        st.session_state.pop("image_prediction", None)
-        saved_image = None
-    if st.button("Run predictions", type="primary", disabled=extracted is None):
-        st.session_state.pop("image_prediction", None)
-        saved_image = None
-        try:
-            with st.spinner("Classifying the recovered beat…"):
-                prediction = get_image_predictor().predict(extracted)
-                comparison = {
-                    f"Digital {MODEL_LABELS[name]}": str(get_predictor(registry, name).predict(
-                        extracted.samples[None, :]
-                    ).pred_names[0]) for name in MODEL_IDS
-                } if compare else {}
-                saved_image = st.session_state.image_prediction = ((input_key, compare), prediction, comparison)
-        except (OSError, ValueError, KeyError, RuntimeError) as error:
-            st.error(f"Could not run image prediction. Check that the application bundles are installed. {error}")
-    if saved_image is not None:
-        render_image_prediction(saved_image[1], saved_image[2], input_key, extracted.sample_count)
-    st.stop()
-
-st.session_state.pop("image_beat", None)
-st.session_state.pop("image_prediction", None)
+registry = init_page("Predict beats", "Classify ECG beats from a sample dataset or an uploaded CSV.")
+source = st.radio("Data source", ["Sample labeled beats", "Sample unlabeled beats", "Upload CSV"], horizontal=True)
 uploaded = st.file_uploader("Heartbeat CSV", type=["csv"]) if source == "Upload CSV" else None
 st.caption("Use one beat per row with 187 amplitude samples at 125 Hz. A labeled CSV adds a final class from 0 to 4.")
 left, right = st.columns(2)

@@ -1,6 +1,6 @@
 # CardioTrace · ECG Research Lab
 
-CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeats into the five AAMI classes. It includes exploratory plots, five CPU inference models, held-out benchmarks, CSV and image prediction, and in-app adaptation with replay.
+CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeats into the five AAMI classes. It includes exploratory plots, five CPU inference models, held-out benchmarks, CSV prediction, and in-app adaptation with replay.
 
 **Educational/research prototype. Not a medical device. Not for clinical decisions.**
 
@@ -21,17 +21,11 @@ Open the address printed by Streamlit. With GNU Make, use `make app` after insta
 |---|---|
 | Home | See the leading models, an example beat, and the AAMI class legend. |
 | Explore data | Inspect class imbalance, mean and individual beats, signal quality, feature relationships, embeddings, and smoothing. |
-| Predict | Upload a CSV or a cropped ECG image, compare all five models, inspect waveforms and scores, and export CSV or JSON. |
+| Predict | Choose built-in ECG samples or upload a CSV, compare all five models, inspect waveforms and scores, and export CSV or JSON. |
 | Benchmarks | Compare Macro-F1, per-class recall, PR curves, confusion matrices, CPU cost, robustness, and ablations. |
 | Retrain | Adapt a base model on labeled data, compare it on two holdouts, and activate, export or restore the model. |
 
 A prediction CSV contains 187 finite amplitude columns per beat at 125 Hz. An optional 188th column contains the class as an integer. The app accepts up to 50,000 data rows and 50 MB per CSV. Retraining requires at least 200 labeled rows from at least two classes.
-
-For an image, choose **Predict → Upload image** and select a PNG or JPEG up to 4 MiB. Crop one dark beat on a light background. Enter the duration across the crop and adjust tilt if needed. Select **Extract waveform**, review the recovered trace, then select **Run predictions**. **Use the example image** loads the shipped 0.416-second crop. Streamlit processes images on the server.
-
-Image mode uses an XGBoost model trained on time-shifted, noisy waveform crops. It compares its prediction with the digital XGBoost model after aligning the main deflection. A disagreement produces an **Inconclusive** result. Agreement is a research estimate. On 765 rendered crops from the image model's held-out records, 162 estimates matched the reference label, 130 were incorrect, and 473 were inconclusive. Atrial and fusion beats remain difficult to distinguish from a single crop. [PhysioNet MIT-BIH Arrhythmia Database](https://physionet.org/content/mitdb/1.0.0/)
-
-To rebuild the image artifact, install `wfdb==6.3.0` in the training environment and run `python -m scripts.train_image_model path/to/mit-bih-arrhythmia-database-1.0.0`. The image model uses a record-level partition and keeps records 201 and 202 from the same subject together in the test set. The legacy digital XGBoost artifact uses the original beat-level split.
 
 | ID | Code | AAMI class |
 |---|---|---|
@@ -73,6 +67,8 @@ python -m ruff check
 ```
 
 For manual dataset placement, download the Kaggle archive and place `mitbih_train.csv` and `mitbih_test.csv` in `data/raw/`. Use `configs/default.yaml` to change the seed, training settings, and perturbation sample sizes. Run `make setup`, `make data`, `make eda`, `make train`, `make eval`, `make validate`, `make test`, and `make lint` for the corresponding commands. The test suite uses synthetic fixtures and the shipped bundles.
+
+For offline ECG image research, install `wfdb==6.3.0` and run `python -m scripts.train_image_model path/to/mit-bih-arrhythmia-database-1.0.0` to rebuild the image model. Its record-level partition keeps records 201 and 202 from the same subject together in the test set. [Image research experiment](docs/MODEL_GUIDE.md#ecg-image-research-experiment)
 
 ## Deploy to Streamlit Community Cloud
 
