@@ -12,8 +12,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.components import confusion, get_predictor, init_page, model_label, plot, sample, signal_figure
-from src.ecgml.constants import CLASS_COLORS, CLASS_NAMES, MODEL_IDS, MODEL_LABELS
-from src.ecgml.inference import ECGInputError, read_beats_csv
+from src.ecgml.constants import CLASS_COLORS, CLASS_NAMES, WEB_IDS
+from src.ecgml.inference import read_beats_csv
 from src.ecgml.metrics import classification_metrics
 from src.ecgml.preprocessing import beat_minmax
 
@@ -21,17 +21,17 @@ from src.ecgml.preprocessing import beat_minmax
 registry = init_page("Predict beats", "Classify ECG beats from a sample dataset or an uploaded CSV.")
 source = st.radio("Data source", ["Sample labeled beats", "Sample unlabeled beats", "Upload CSV"], horizontal=True)
 uploaded = st.file_uploader("Heartbeat CSV", type=["csv"]) if source == "Upload CSV" else None
-st.caption("Use one beat per row with 187 amplitude samples at 125 Hz. A labeled CSV adds a final class from 0 to 4.")
+st.caption("Prediction only. Uploads do not train or modify the models. Use one beat per row with 187 amplitude samples at 125 Hz. A labeled CSV adds a final class from 0 to 4.")
 left, right = st.columns(2)
 normalize = left.checkbox("Normalize each beat to [0, 1]")
 drop_invalid = right.checkbox("Skip invalid rows")
-input_key = (getattr(uploaded, "file_id", None), normalize, drop_invalid)
+compare = st.checkbox("Compare all five presets")
+input_key = (getattr(uploaded, "file_id", None), normalize, drop_invalid, compare)
 ready = source != "Upload CSV" or uploaded is not None
 
 prediction_source = (source, input_key, registry.active)
 if st.session_state.get("prediction_source") != prediction_source or not ready:
     st.session_state.pop("prediction", None)
-compare = st.checkbox("Compare all base models")
 if registry.active is None:
     st.error("Train and evaluate the base model bundles before running predictions.")
     st.stop()
@@ -40,7 +40,7 @@ active_model = registry.get(registry.active)
 if registry.active.endswith("-optimized"):
     test = active_model["test_metrics"]
     st.caption(f"Optimized · {test['macro_f1']:.2%} Macro-F1 on the held-out beat-level benchmark. "
-               "See Benchmarks → Before and after for class-specific changes.")
+               "See Benchmarks for class-specific changes.")
     if active_model["name"] in {"mlp", "cnn1d"}:
         f = test["per_class"]["F"]
         st.caption(f"This version produces fewer false F predictions but misses more true F beats than the original. "
@@ -66,14 +66,14 @@ if st.button("Run predictions", type="primary", disabled=not ready):
             value = get_predictor(registry, selected).predict(x)
             comparison = {}
             if compare:
-                for name in MODEL_IDS:
-                    comparison[MODEL_LABELS[name]] = (value.pred_names if name == selected else
-                                                      get_predictor(registry, name).predict(x).pred_names)
+                for name in WEB_IDS:
+                    output = value if name == selected else get_predictor(registry, name).predict(x)
+                    comparison[model_label(name)] = output.pred_names
         st.session_state.prediction = (x, frame, selected, value, comparison)
         st.session_state.prediction_source = prediction_source
-    except ECGInputError as error:
+    except ValueError as error:
         st.error(str(error))
-    except (OSError, ValueError, KeyError, RuntimeError) as error:
+    except (OSError, KeyError, RuntimeError) as error:
         st.error(f"Could not run predictions. Check that the application bundles are installed. {error}")
 
 if "prediction" not in st.session_state:
@@ -88,7 +88,7 @@ columns[0].metric("Beats", f"{len(x):,}")
 columns[1].metric("Predicted non-N", f"{int((result.labels != 0).sum()):,}")
 columns[2].metric("Mean model score", f"{result.confidence.mean():.1%}")
 columns[3].metric("Inference time", f"{result.latency_ms:.1f} ms")
-if selected == "svm_rbf" or registry.get(selected)["name"] == "svm_rbf":
+if registry.get(selected)["name"] == "svm_rbf":
     st.caption("RBF SVM uses pseudo-confidence from temperature-scaled decision scores.")
 elif selected.endswith("-optimized"):
     st.caption("Class scores use validation-selected multipliers. They are not calibrated probabilities.")
@@ -106,6 +106,7 @@ plot(distribution, key="pred_counts", height=260)
 names = list(CLASS_NAMES)
 row_label = "CSV line"
 table = pd.DataFrame({row_label: frame.row_numbers, "Predicted": result.pred_names, "Score": result.confidence})
+table["Model"] = model_label(selected)
 if frame.y is not None:
     table["True class"] = np.asarray(CLASS_NAMES)[frame.y]
 for i, name in enumerate(names):
@@ -115,7 +116,7 @@ if comparison:
         table[label] = predictions
     predicted_models = np.column_stack(list(comparison.values()))
     table["All models agree"] = (predicted_models == predicted_models[:, :1]).all(axis=1)
-    st.caption(f"All base models agree on {table['All models agree'].mean():.1%} of these rows.")
+    st.caption(f"All five presets agree on {table['All models agree'].mean():.1%} of these rows.")
 filter_classes = st.multiselect("Filter results by predicted class", names, default=names)
 visible = table[table["Predicted"].isin(filter_classes)].head(2500)
 styled = visible.style.map(lambda name: f"color:{CLASS_COLORS[name]};font-weight:700", subset=["Predicted"])
@@ -138,7 +139,8 @@ with right:
     chart.update_yaxes(range=[0, 1], tickformat=".0%", title="Model score")
     plot(chart, key="view_scores")
 summary = {
-    "model_id": selected, "beats": len(x), "class_counts": dict(zip(names, predicted_counts.tolist(), strict=True)),
+    "model_id": selected, "model": model_label(selected),
+    "compared": list(comparison), "beats": len(x), "class_counts": dict(zip(names, predicted_counts.tolist(), strict=True)),
     "mean_score": float(result.confidence.mean()), "latency_ms": result.latency_ms,
     "all_model_agreement": float(table["All models agree"].mean()) if comparison else None,
 }

@@ -18,3 +18,8 @@ MODEL_LABELS = {
 MODEL_IDS = tuple(MODEL_LABELS)
 DEEP_IDS = {"mlp": "mlp", "cnn1d": "cnn"}
 DISCLAIMER = "Educational/research prototype. Not a medical device. Not for clinical decisions."
+
+WEB_IDS = (
+    "xgboost-s-moderate", "svm_rbf-optimized", "random_forest-optimized",
+    "mlp-optimized", "cnn1d-optimized",
+)

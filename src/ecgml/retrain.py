@@ -18,7 +18,7 @@ from .data import counts, row_keys, subset
 from .inference import BeatsFrame, ECGInputError
 from .metrics import classification_metrics
 from .registry import Registry
-from .train import load_bundle, train_model
+from .train import build_model, load_bundle, train_model
 from .utils import digest, read_json, write_json
 
 
@@ -101,6 +101,9 @@ def adapt(x: np.ndarray, y: np.ndarray, parent_id: str, output: Path, options: d
         settings[name] = {key: value for key, value in base.options.items() if key != "search"}
         if name == "svm_rbf":
             settings[name]["candidates"] = [settings[name]["C"]]
+        if name == "xgboost" and options["mode"] == "scratch":
+            model = build_model(name, settings)
+            model.s_score_multiplier = base.s_score_multiplier
         if name == "xgboost" and options["mode"] == "fine_tune":
             model = base
             model.settings = settings

@@ -84,7 +84,7 @@ with tabs[3]:
     feature = st.selectbox("Feature distribution", features["names"])
     quantiles = {c: data["feature_quantiles"][feature] for c, data in signals["classes"].items()}
     st.dataframe(pd.DataFrame.from_dict(quantiles, orient="index", columns=["P05", "P25", "Median", "P75", "P95"]))
-    estimator = st.selectbox("Feature importance model", ["Random Forest", "XGBoost"])
+    estimator = st.selectbox("Feature importance · original models", ["Random Forest", "XGBoost"])
     top = st.slider("Number of features", 5, 30, 12)
     try:
         name = "random_forest" if estimator == "Random Forest" else "xgboost"

@@ -39,7 +39,8 @@ class ClassicalModel(BaseECGModel):
             self.preprocessor.transform(X_train)
         )
         val = self.preprocessor.transform(X_val) if X_val is not None else None
-        options = self.options.copy()
+        # Preset metadata and inference multipliers are not estimator parameters.
+        options = {k: v for k, v in self.options.items() if k not in {"decision_factors", "alpha", "s", "f"}}
         seed = self.settings["seed"]
         threads = self.settings["runtime"]["threads"]
         history = {}

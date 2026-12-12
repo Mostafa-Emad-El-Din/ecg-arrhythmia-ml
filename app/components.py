@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src.ecgml.config import ARTIFACTS, SHIPPED
-from src.ecgml.constants import CLASS_COLORS, CLASS_LONG, CLASS_NAMES, DISCLAIMER, MODEL_LABELS
+from src.ecgml.constants import CLASS_COLORS, CLASS_LONG, CLASS_NAMES, DISCLAIMER, MODEL_LABELS, WEB_IDS
 from src.ecgml.registry import Registry
 from src.ecgml.utils import read_json
 
@@ -59,23 +59,27 @@ def init_page(title: str, summary: str) -> Registry:
         st.caption("Team 8 · ECG Research Lab")
         st.divider()
         st.caption(DISCLAIMER)
-        rows = registry.list_models()
-        if rows:
-            by_id = [row["model_id"] for row in rows]
-            recommended = registry.recommended
-            active = registry.active if registry.active in by_id else (
-                recommended if recommended in by_id else by_id[0]
-            )
+        available = {row["model_id"]: row for row in registry.list_models()}
+        choices = [name for name in WEB_IDS if name in available]
+        if choices:
+            current = available.get(registry.active, {})
+            session_model = current.get("source") == "user"
+            active = current.get("parent_id") if session_model else registry.active
             key = f"active_{title}"
-            st.session_state[key] = active
+            st.session_state[key] = active if active in choices else choices[0]
 
             def remember():
                 registry.set_active(st.session_state[key])
-
-            st.selectbox("Active model", by_id, format_func=model_label, key=key, on_change=remember)
-            if registry.active != active:
-                registry.set_active(active)
                 st.session_state.pop("prediction", None)
+
+            st.selectbox("Active model", choices, format_func=model_label, key=key, on_change=remember)
+            if session_model:
+                st.info(f"Session override · {model_label(registry.active)}")
+                if st.button("Return to preset"):
+                    remember()
+                    st.rerun()
+            elif registry.active not in choices:
+                remember()
     st.markdown('<p class="brand-label">CardioTrace Research Lab</p>', unsafe_allow_html=True)
     st.title(title)
     st.markdown(summary)
@@ -92,7 +96,7 @@ def sample(name: str) -> bytes:
     return (SHIPPED / name).read_bytes()
 
 
-@st.cache_resource(max_entries=2, show_spinner=False)
+@st.cache_resource(max_entries=5, show_spinner=False)
 def _base_predictor(model_id: str):
     import torch
 

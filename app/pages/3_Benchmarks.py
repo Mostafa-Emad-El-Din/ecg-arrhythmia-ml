@@ -10,11 +10,41 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.components import artifact_json, confusion, init_page, plot
+from app.components import artifact_json, confusion, init_page, model_label, plot
 from src.ecgml.config import ARTIFACTS
-from src.ecgml.constants import CLASS_NAMES, MODEL_LABELS
+from src.ecgml.constants import CLASS_NAMES, MODEL_LABELS, WEB_IDS
 
-init_page("Model benchmarks", "Compare quality, CPU cost, and sensitivity to waveform perturbations on the official test split.")
+registry = init_page("Model benchmarks", "Five tuned classifiers on the official MIT-BIH test split.")
+web = artifact_json("reports/web.json")
+report = web["models"]
+st.caption(f"{web['test_size']:,} beats · Patient identifiers are unavailable. "
+           "These beat-level results cannot establish performance on unseen patients.")
+summary = pd.DataFrame([{
+    "Model": model_label(key), "Accuracy": record["accuracy"], "Macro-F1": record["macro_f1"],
+    "Weighted F1": record["weighted_f1"], "S precision": record["per_class"]["S"]["precision"],
+    "S recall": record["per_class"]["S"]["recall"], "S false positives": record["s_fp"],
+    "V → S": record["confusion"][2][1], "V recall": record["per_class"]["V"]["recall"]
+} for key in WEB_IDS for record in [report[key]]])
+st.dataframe(summary.style.format({k: "{:.2%}" for k in summary.select_dtypes("float")}),
+             hide_index=True, width="stretch")
+st.download_button("Download five-model comparison", summary.to_csv(index=False),
+                   "cardiotrace-mitbih.csv", "text/csv")
+detail_id = registry.active if registry.active in WEB_IDS else registry.get(registry.active).get("parent_id")
+if detail_id not in WEB_IDS:
+    detail_id = WEB_IDS[0]
+detail_row = report[detail_id]
+n = sum(row["support"] for row in detail_row["per_class"].values())
+st.subheader(f"{model_label(detail_id)} · {n:,} beats")
+st.caption("Change the sidebar preset to inspect its errors. S false positives count every non-S beat called S.")
+left, right = st.columns(2)
+left.dataframe(pd.DataFrame(detail_row["per_class"]).T.loc[list(CLASS_NAMES)], width="stretch")
+with right:
+    plot(confusion(detail_row["confusion"]), key="web_confusion")
+st.divider()
+if not st.toggle("Show archived original-model studies"):
+    st.stop()
+st.subheader("Archive · original classifiers and tuning studies")
+st.caption("The following charts use the original MIT-BIH models and historical candidates.")
 try:
     benchmark = artifact_json("reports/benchmark.json")
 except (OSError, ValueError):

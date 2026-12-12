@@ -2,9 +2,9 @@
 
 CardioTrace takes **one pre-segmented ECG heartbeat** and estimates its beat type. In the app, a CSV can contain many beats, one per row. The software is a course research prototype. A beat estimate cannot diagnose a person or rule out an arrhythmia.
 
-To try it, open **Predict**, select **Sample labeled beats**, and click **Run predictions**. The table shows the model’s prediction and the saved answer for each beat. Turn on **Compare all base models** to see where their answers differ. [Open CardioTrace](https://cardiotrace-team8.streamlit.app/Predict)
+To try it, open **Predict**, select **Sample labeled beats**, and click **Run predictions**. The table shows the model’s prediction and the saved answer for each beat. Turn on **Compare all five presets** to see where their answers differ.
 
-The settings below describe the five originals. **Optimized** entries use separately saved models. See [what changed and how we selected them](OPTIMIZATION.md) or open **Benchmarks → Before and after** to inspect the gains and losses for each class. **Compare all base models** always shows the original five alongside the active prediction.
+The web menu starts with **XGBoost · S-tuned (moderate)**, followed by the optimized RBF SVM, Random Forest, MLP and 1D-CNN. The settings below describe the original models. See the [current test results](../README.md#five-web-models--official-mit-bih-test-results) and [tuning study](OPTIMIZATION.md) for changes. In Benchmarks, **Show archived original-model studies** opens historical results.
 
 ## From input to answer
 

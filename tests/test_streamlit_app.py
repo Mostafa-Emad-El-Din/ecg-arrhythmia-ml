@@ -6,7 +6,11 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.ecgml.config import ROOT, SHIPPED
-from src.ecgml.registry import Registry
+from src.ecgml.constants import WEB_IDS
+from src.ecgml.inference import Predictor, read_beats_csv
+
+NAMES = ["XGBoost · S-tuned (moderate)", "RBF SVM · Optimized", "Random Forest · Optimized",
+         "MLP · Optimized", "1D-CNN · Optimized"]
 
 
 @pytest.mark.parametrize(("page", "title"), [
@@ -21,8 +25,9 @@ def test_each_page(page, title):
     assert not app.exception
     assert not app.error
     assert app.title[0].value == title
-    assert len(app.sidebar.selectbox[0].options) == len(Registry().list_models())
-    assert "XGBoost · S-tuned (moderate)" in app.sidebar.selectbox[0].options
+    assert app.sidebar.selectbox[0].options == NAMES
+    if title == "Adapt a model":
+        assert next(w for w in app.selectbox if w.label == "Parent preset").options == NAMES
     assert all("BiLSTM" not in option for field in app.selectbox for option in field.options)
     if title == "Model benchmarks":
         assert len(app.dataframe[0].value) == 5
@@ -41,9 +46,15 @@ def test_labeled_prediction_and_comparison():
     assert len(app.get("download_button")) == 2
     headers = app.dataframe[0].value.columns
     assert "All models agree" in headers
-    assert "1D-CNN" in headers
+    assert list(headers[-6:-1]) == NAMES
+    sample = read_beats_csv(SHIPPED / "sample_beats_labeled.csv")
+    for model_id, name in zip(WEB_IDS, NAMES, strict=True):
+        expected = Predictor.load(model_id).predict(sample.X)
+        assert list(app.dataframe[0].value[name]) == list(expected.pred_names)
     assert all("BiLSTM" not in name for name in headers)
 
+    app.checkbox[2].uncheck().run()
+    assert not app.get("download_button")
     app.radio[0].set_value("Sample unlabeled beats").run()
     app.button[0].click().run()
     assert not app.exception
@@ -54,7 +65,7 @@ def test_labeled_prediction_and_comparison():
 
 def test_moderate_xgboost_prediction_preset():
     app = AppTest.from_file(str(ROOT / "app/pages/2_Predict.py"), default_timeout=45).run()
-    assert app.sidebar.selectbox[0].value == "xgboost"
+    assert app.sidebar.selectbox[0].value == "xgboost-s-moderate"
     app.sidebar.selectbox[0].set_value("xgboost-s-moderate").run()
     app.checkbox[2].check()
     app.button[0].click().run()
@@ -62,9 +73,9 @@ def test_moderate_xgboost_prediction_preset():
     assert not app.error
     assert app.metric[0].value == "100"
     assert "Results · XGBoost · S-tuned (moderate)" in [heading.value for heading in app.subheader]
-    assert "XGBoost" in app.dataframe[0].value.columns
+    assert NAMES[0] in app.dataframe[0].value.columns
     assert len(app.get("download_button")) == 2
-    app.sidebar.selectbox[0].set_value("xgboost").run()
+    app.sidebar.selectbox[0].set_value("mlp-optimized").run()
     assert not app.get("download_button")
 
 
@@ -81,3 +92,14 @@ def test_file_upload_and_bad_input():
     app.button[0].click().run()
     assert not app.exception
     assert "187 samples" in app.error[0].value
+
+
+def test_benchmark_presets_and_archive():
+    app = AppTest.from_file(str(ROOT / "app/pages/3_Benchmarks.py"), default_timeout=45).run()
+    assert list(app.dataframe[0].value["Model"]) == NAMES
+    for key, name in zip(WEB_IDS, NAMES, strict=True):
+        app.sidebar.selectbox[0].set_value(key).run()
+        assert not app.exception and not app.error
+        assert app.subheader[0].value == f"{name} · 21,892 beats"
+    app.toggle[0].set_value(True).run()
+    assert not app.exception and not app.error

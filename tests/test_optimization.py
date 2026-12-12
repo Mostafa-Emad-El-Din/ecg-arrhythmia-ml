@@ -54,3 +54,24 @@ def test_all_optimized_predictions():
             assert app.metric[0].value == "100"
             assert "Results · " + row["display_name"] in [s.value for s in app.subheader]
             assert len(app.get("download_button")) == 2
+
+
+def test_web_metrics_match_frozen_presets():
+    from src.ecgml.constants import WEB_IDS
+
+    web = read_json(ARTIFACTS / "reports/web.json")
+    assert web["dataset"] == "MIT-BIH"
+    assert web["test_size"] == 21892
+    assert tuple(web["models"]) == WEB_IDS
+    for model_id, metrics in web["models"].items():
+        expected = Registry().get(model_id)["test_metrics"]
+        matrix = metrics["confusion"]
+        assert sum(map(sum, matrix)) == web["test_size"]
+        assert metrics["s_fp"] == sum(row[1] for row in matrix) - matrix[1][1]
+        for key in ("accuracy", "macro_f1"):
+            assert metrics[key] == pytest.approx(expected[key])
+        if "confusion" in expected:
+            assert matrix == expected["confusion"]
+        else:
+            assert metrics["per_class"]["S"]["recall"] == pytest.approx(expected["s_recall"])
+            assert metrics["per_class"]["S"]["precision"] == pytest.approx(expected["s_precision"])

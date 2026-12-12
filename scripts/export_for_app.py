@@ -1,7 +1,7 @@
 """Check that a clean checkout can serve the app without the source CSVs."""
 
 from src.ecgml.config import ARTIFACTS, SHIPPED
-from src.ecgml.constants import MODEL_IDS
+from src.ecgml.constants import MODEL_IDS, WEB_IDS
 from src.ecgml.image import EXAMPLE_DURATION, EXAMPLE_IMAGE, read_image_beat
 from src.ecgml.inference import Predictor, read_beats_csv
 from src.ecgml.registry import Registry
@@ -17,6 +17,8 @@ def main() -> None:
     models = registry.list_models()
     if {row["model_id"] for row in models if row["source"] == "base"} != set(MODEL_IDS):
         raise SystemExit("The base registry must contain all configured model bundles.")
+    if not set(WEB_IDS).issubset({row["model_id"] for row in models if row["source"] == "preset"}):
+        raise SystemExit("Missing a web preset.")
     samples = read_beats_csv(SHIPPED / "sample_beats_labeled.csv")
     read_beats_csv(SHIPPED / "sample_beats_unlabeled.csv")
     read_beats_csv(SHIPPED / "sample_retrain.csv")
@@ -28,7 +30,7 @@ def main() -> None:
         predictor = Predictor.load(row["model_id"], registry)
         scores = predictor.predict(probe).probs
         np.testing.assert_allclose(scores.sum(axis=1), 1.0, atol=1e-5)
-    for filename in ("eda/signals.json", "eda/embedding.json", "reports/benchmark.json",
+    for filename in ("reports/web.json", "eda/signals.json", "eda/embedding.json", "reports/benchmark.json",
                      "reports/feature_ablation.json", "reports/imbalance_ablation.json", "reports/retrain_demo.json"):
         if not (ARTIFACTS / filename).is_file():
             raise SystemExit(f"Missing {filename}.")
