@@ -50,3 +50,5 @@ If Kaggle requires a manual download, place `mitbih_train.csv` and `mitbih_test.
 The run writes raw predictions, full metrics and the two selected XGBoost UBJ estimators to the ignored output directory. For inference, first apply `Predictor.load("xgboost").model.preprocessor.transform(waves)`. Append the five timing columns with `with_rr` only for the RR estimator. The UBJ files hold estimators only. They are kept separate from the Streamlit registry.
 
 [Split](split.json) · [Selections](selection.json) · [Window validation](preprocessing_validation.csv) · [Training validation](training_validation.csv) · [All test comparisons](external_test.csv) · [Per-record errors](per_record.csv) · [Paired intervals](paired_intervals.csv) · [MIT check](mit_check.csv)
+
+[Follow-up study on reducing false S predictions](precision/README.md)

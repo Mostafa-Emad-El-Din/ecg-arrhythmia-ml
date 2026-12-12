@@ -1,0 +1,56 @@
+{
+  "recall_floor": 0.6511657242279252,
+  "selected": "relative_gate",
+  "rules": {
+    "baseline": {
+      "model": "mixed_RR",
+      "threshold": 0.0,
+      "limit": null
+    },
+    "mixed_RR_threshold": {
+      "model": "mixed_RR",
+      "threshold": 0.52,
+      "limit": null
+    },
+    "mixed_RR_gate": {
+      "model": "mixed_RR",
+      "threshold": 0.5,
+      "limit": 0.88
+    },
+    "lower_S_raw": {
+      "model": "lower_S",
+      "threshold": 0.0,
+      "limit": null
+    },
+    "context_raw": {
+      "model": "context",
+      "threshold": 0.0,
+      "limit": null
+    },
+    "context_threshold": {
+      "model": "context",
+      "threshold": 0.6,
+      "limit": null
+    },
+    "context_gate": {
+      "model": "context",
+      "threshold": 0.56,
+      "limit": 0.88
+    },
+    "relative_raw": {
+      "model": "relative",
+      "threshold": 0.0,
+      "limit": null
+    },
+    "relative_threshold": {
+      "model": "relative",
+      "threshold": 0.62,
+      "limit": null
+    },
+    "relative_gate": {
+      "model": "relative",
+      "threshold": 0.58,
+      "limit": 0.88
+    }
+  }
+}
