@@ -7,7 +7,6 @@ RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
 MODELS = ROOT / "models"
 REPORTS = ROOT / "reports"
-PUBLIC = ROOT / "web" / "public"
 SAMPLES = ROOT / "data" / "samples"
 LENGTH = 187
 SAMPLE_RATE = 125

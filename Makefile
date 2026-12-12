@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: setup data eda train eval app test lint validate quick evaluate api web
+.PHONY: setup data eda train eval app test lint validate quick evaluate api
 setup:
 	$(PYTHON) -m pip install -r requirements-dev.txt
 data:
@@ -27,5 +27,3 @@ evaluate:
 	$(PYTHON) -m src.evaluate
 api:
 	$(PYTHON) -m uvicorn backend.main:app --port 8000
-web:
-	cd web && npm ci && npm run build

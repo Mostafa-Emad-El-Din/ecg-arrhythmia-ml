@@ -13,7 +13,7 @@ from .config import ROOT
 from .constants import N_SAMPLES
 from .inference import ECGInputError
 
-EXAMPLE_IMAGE = ROOT / "web" / "public" / "samples" / "sample_ecg_strip.png"
+EXAMPLE_IMAGE = ROOT / "data" / "samples" / "sample_ecg_strip.png"
 EXAMPLE_DURATION = 0.416
 MIN_DURATION = 0.2
 MAX_DURATION = N_SAMPLES / SAMPLE_RATE

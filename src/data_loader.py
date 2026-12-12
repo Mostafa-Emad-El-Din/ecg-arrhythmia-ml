@@ -1,12 +1,10 @@
-import shutil
-
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from torch.utils.data import TensorDataset
 import torch
 
-from .config import LENGTH, PUBLIC, RAW, SAMPLES, SEED
+from .config import LENGTH, RAW, SAMPLES, SEED
 
 
 def read_numeric_csv(source, *, nrows=None):
@@ -53,13 +51,11 @@ def tensor_dataset(x, y):
 
 def export_samples(train, test):
     rng = np.random.default_rng(SEED)
+    SAMPLES.mkdir(parents=True, exist_ok=True)
     for label, (x, y), name, per_class in [
         (False, test, "sample_inference_beats.csv", 5),
         (True, train, "sample_new_labeled_beats.csv", 50),
     ]:
         ids = np.concatenate([rng.choice(np.flatnonzero(y == i), per_class, replace=False) for i in range(5)])
         values = np.column_stack([x[ids], y[ids]]) if label else x[ids]
-        for target in (SAMPLES, PUBLIC / "samples"):
-            target.mkdir(parents=True, exist_ok=True)
         np.savetxt(SAMPLES / name, values, delimiter=",", fmt="%.7g")
-        shutil.copy2(SAMPLES / name, PUBLIC / "samples" / name)

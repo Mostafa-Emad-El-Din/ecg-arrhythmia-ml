@@ -27,6 +27,6 @@ Adaptation holds out uploaded waveforms before adding replay, checks duplicate w
 
 Downloaded checkpoint zips use HMAC authentication. On Community Cloud, configure a persistent, random `CARDIOTRACE_BUNDLE_KEY` server secret if checkpoint restoration must survive a container restart. A local deployment can keep its generated key under ignored session storage. A restored model becomes active within the session that imported it.
 
-The Streamlit runtime uses Python 3.12 so its pinned XGBoost and PyWavelets releases match the training environment. The full requirements in `requirements-legacy.txt` are for the pre-existing Next.js export and FastAPI workflows. The Streamlit app reads its shipped files at startup and runs without any runtime data download.
+The Streamlit runtime uses Python 3.12 so its pinned XGBoost and PyWavelets releases match the training environment. The Streamlit app reads its shipped files at startup and runs without any runtime data download. The [optional FastAPI service](INFERENCE_API.md) has its own documentation.
 
 The Kaggle data card gives the processed dataset an unknown license. The MIT-BIH source database uses the Open Data Commons Attribution License. Keep the source attributions with shipped examples and review the relevant terms before distributing the processed samples beyond the private research workspace. [Kaggle data card](https://www.kaggle.com/shayanfazeli/heartbeat/) · [PhysioNet MIT-BIH source](https://physionet.org/content/mitdb/1.0.0/)

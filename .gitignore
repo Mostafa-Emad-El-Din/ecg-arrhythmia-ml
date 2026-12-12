@@ -6,14 +6,8 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.next/
-node_modules/
-.vercel/
 .env*
 !.env.example
-/web/public/runtime/
-*.tsbuildinfo
-next-env.d.ts
 .ipynb_checkpoints/
 /artifacts/user_models/
 /artifacts/.pending/

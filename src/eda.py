@@ -1,5 +1,4 @@
 import json
-import shutil
 
 import matplotlib
 matplotlib.use("Agg")
@@ -9,7 +8,7 @@ from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 from sklearn.preprocessing import StandardScaler
 
-from .config import CLASSES, LENGTH, PUBLIC, REPORTS, SAMPLE_RATE, SEED
+from .config import CLASSES, LENGTH, REPORTS, SAMPLE_RATE, SEED
 from .data_loader import load_mitbih, export_samples
 from .preprocessing import FEATURE_NAMES, denoise_ecg_wavelet, extract_ecg_features
 from .train import stratified_subset, training_splits
@@ -27,19 +26,15 @@ def chart(rows=1, columns=1, size=(8, 4)):
 
 
 def save(fig, name):
-    local = REPORTS / "figures"
-    public = PUBLIC / "reports" / "figures"
-    for folder in (local, public):
-        folder.mkdir(parents=True, exist_ok=True)
-    fig.savefig(local / f"{name}.png", dpi=300)
+    figures = REPORTS / "figures"
+    figures.mkdir(parents=True, exist_ok=True)
+    fig.savefig(figures / f"{name}.png", dpi=300)
     plt.close(fig)
-    shutil.copy2(local / f"{name}.png", public / f"{name}.png")
 
 
 def save_json(name, value):
-    for folder in (REPORTS, PUBLIC / "reports"):
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / f"{name}.json").write_text(json.dumps(value, indent=2, allow_nan=False), encoding="utf-8")
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    (REPORTS / f"{name}.json").write_text(json.dumps(value, indent=2, allow_nan=False), encoding="utf-8")
 
 
 def generate():

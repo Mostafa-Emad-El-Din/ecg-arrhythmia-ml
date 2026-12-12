@@ -138,15 +138,12 @@ def main():
         model = fit_deep(constructor(), x, y, val_x, val_y, epochs, device=device)
         timings[name] = perf_counter() - started
         torch.save(model.state_dict(), MODELS / f"{name}.pt")
-    from .export_browser import export_browser_models
-
-    export_browser_models()
     (MODELS / "training.json").write_text(json.dumps({
         "mode": tag, "train_rows": len(y), "validation_rows": len(val_y), "epoch_limit": epochs,
         "device": device, "seconds": timings,
         "svm": "exact RBF" if args.fast_dev_run or args.svm_exact else "Nyström RBF approximation",
     }, indent=2), encoding="utf-8")
-    print("Saved six checkpoints and exported all browser models.", flush=True)
+    print("Saved six checkpoints.", flush=True)
 
 
 if __name__ == "__main__":

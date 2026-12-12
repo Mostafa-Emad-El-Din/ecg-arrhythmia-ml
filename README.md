@@ -72,11 +72,11 @@ For offline ECG image research, install `wfdb==6.3.0` and run `python -m scripts
 
 ## Deploy to Streamlit Community Cloud
 
-Deploy the repository's `feature/streamlit-app` branch with main file path `app/Home.py` and Python **3.12**. Set the Streamlit source connection to the GitHub account that administers the repository. A private repo requires Streamlit's private GitHub repository access. [Streamlit deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Connecting a private repo](https://docs.streamlit.io/deploy/streamlit-community-cloud/get-started/connect-your-github-account)
+Deploy the `main` branch with `app/Home.py` as the entry point and Python **3.12**. [Streamlit deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
 
 For model downloads that can be restored after a Cloud container restarts, set a random server-only `CARDIOTRACE_BUNDLE_KEY` in Streamlit Secrets. The rest of the app works from the checkout alone. Follow the on-screen message to download the checkpoint before leaving the session.
 
-The private deployment is available to authorized viewers. [Open CardioTrace on Streamlit Community Cloud](https://cardiotrace-team8.streamlit.app/).
+[Open CardioTrace on Streamlit Community Cloud](https://cardiotrace-team8.streamlit.app/).
 
 ## Streamlit preview
 
@@ -90,6 +90,6 @@ The generated [confusion matrix grid](artifacts/reports/figures/confusion_matric
 
 ## Project notes
 
-See the [reuse audit](docs/REUSE_AUDIT.md), [architecture](docs/ARCHITECTURE.md), [report outline](docs/REPORT_OUTLINE.md), [demo script](docs/DEMO_SCRIPT.md), [acceptance check](docs/ACCEPTANCE.md), and [data attribution](docs/DATA_ATTRIBUTION.md). The pre-existing [Next.js and FastAPI workflows](docs/LEGACY_FRONTENDS.md) have separate dependencies.
+See the [reuse audit](docs/REUSE_AUDIT.md), [architecture](docs/ARCHITECTURE.md), [report outline](docs/REPORT_OUTLINE.md), [demo script](docs/DEMO_SCRIPT.md), [acceptance check](docs/ACCEPTANCE.md), and [data attribution](docs/DATA_ATTRIBUTION.md). The [optional FastAPI service](docs/INFERENCE_API.md) has separate dependencies.
 
 Data and methods are documented by [Fazeli's Kaggle data card](https://www.kaggle.com/datasets/shayanfazeli/heartbeat), [Moody and Mark's MIT-BIH database](https://physionet.org/content/mitdb/1.0.0/), and [Kachuee, Fazeli and Sarrafzadeh](https://arxiv.org/abs/1805.00794).

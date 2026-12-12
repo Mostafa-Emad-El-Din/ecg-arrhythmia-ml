@@ -1,6 +1,6 @@
 # Reuse audit
 
-Add the new Streamlit entry point at `app/Home.py` and an importable `src/ecgml` package alongside the existing Next.js and FastAPI entry points. Keep the original Python modules usable and call their tested signal and network primitives from the new package. Audit baseline is commit `7ad635f` on `main`.
+This audit records the project at commit [`7ad635f`](https://github.com/Mostafa-Emad-El-Din/ecg-arrhythmia-ml/tree/7ad635f176d11264e926fa1dbc1a9d348fdf8113), before the Streamlit entry point and `src/ecgml` were added. Paths in the table refer to that snapshot. Streamlit reuses the original Python signal and network primitives.
 
 | Area | Status on main | Location and decision |
 |---|---|---|
