@@ -2,7 +2,7 @@ name: CardioTrace CI
 
 on:
   push:
-    branches: [main, feature/streamlit-app]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -25,4 +25,3 @@ jobs:
       - run: python -m ruff check
       - run: python -m pytest -q
       - run: python -m scripts.export_for_app
-
