@@ -1,0 +1,11 @@
+reference,candidate,NSV F1 difference pp,lower 95% pp,upper 95% pp
+original,preprocessing,3.432,1.06,5.279
+original,mixed,10.252,4.338,15.9
+original,mixed_augmented,12.761,4.869,19.012
+original,mixed_RR,21.9,8.416,38.538
+original,continue_replay,9.697,3.335,14.197
+original,SVDB_only,3.942,-4.324,14.471
+original,SVDB_only_RR,18.791,4.16,36.941
+mixed,mixed_augmented,2.509,-0.298,5.508
+mixed,mixed_RR,11.648,-0.01,28.538
+SVDB_only,SVDB_only_RR,14.849,6.056,29.006

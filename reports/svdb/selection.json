@@ -1,0 +1,46 @@
+{
+  "preprocessing": "long",
+  "parameters": {
+    "length": 1.4
+  },
+  "selected": "mixed_RR",
+  "waveform_only": "SVDB_only",
+  "variants": {
+    "original": {},
+    "channel2": {
+      "ch": 1
+    },
+    "window": {
+      "scale": "window"
+    },
+    "annotation": {
+      "align": "mark"
+    },
+    "early": {
+      "align": "early"
+    },
+    "polarity": {
+      "pol": true
+    },
+    "short": {
+      "length": 1.0
+    },
+    "long": {
+      "length": 1.4
+    },
+    "bandpass": {
+      "filt": true
+    },
+    "combined": {
+      "pol": true,
+      "scale": "window",
+      "filt": true
+    },
+    "channel2_combined": {
+      "ch": 1,
+      "pol": true,
+      "scale": "window",
+      "filt": true
+    }
+  }
+}
