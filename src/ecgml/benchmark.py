@@ -16,8 +16,8 @@ def aggregate(test_size: int, subset_protocol: dict) -> dict:
         "recommended_model": best, "models": models, "protocol": subset_protocol,
     }
     write_json(reports / "benchmark.json", benchmark)
-    write_json(ARTIFACTS / "registry.json", {
-        "recommended": best,
-        "models": {name: f"models/{name}" for name in MODEL_IDS},
-    })
+    registry = ARTIFACTS / "registry.json"
+    index = read_json(registry) if registry.is_file() else {}
+    index.update(recommended=best, models={name: f"models/{name}" for name in MODEL_IDS})
+    write_json(registry, index)
     return benchmark

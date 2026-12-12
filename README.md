@@ -1,6 +1,6 @@
 # CardioTrace · ECG Research Lab
 
-CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeats into the five AAMI classes. It includes exploratory plots, five CPU inference models, held-out benchmarks, CSV prediction, and in-app adaptation with replay.
+CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeats into the five AAMI classes. It includes exploratory plots, five base classifiers, an S-tuned XGBoost preset, held-out benchmarks, CSV prediction, and in-app adaptation with replay.
 
 **Educational/research prototype. Not a medical device. Not for clinical decisions.**
 
@@ -8,7 +8,7 @@ New to ECG classification or presenting the project? Read the [CardioTrace model
 
 ## Run locally
 
-Use Python 3.12. The checkout contains the five fitted bundles and their associated reports, demo CSVs, and replay data.
+Use Python 3.12. The checkout contains the fitted bundles, their reports, demo CSVs, and replay data.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -21,7 +21,7 @@ Open the address printed by Streamlit. With GNU Make, use `make app` after insta
 |---|---|
 | Home | See the leading models, an example beat, and the AAMI class legend. |
 | Explore data | Inspect class imbalance, mean and individual beats, signal quality, feature relationships, embeddings, and smoothing. |
-| Predict | Choose built-in ECG samples or upload a CSV, compare all five models, inspect waveforms and scores, and export CSV or JSON. |
+| Predict | Choose built-in ECG samples or upload a CSV, compare the five base models, try the moderate S-tuned XGBoost preset, and export CSV or JSON. |
 | Benchmarks | Compare Macro-F1, per-class recall, PR curves, confusion matrices, CPU cost, robustness, and ablations. |
 | Retrain | Adapt a base model on labeled data, compare it on two holdouts, and activate, export or restore the model. |
 

@@ -20,7 +20,8 @@ def test_each_page(page, title):
     assert not app.exception
     assert not app.error
     assert app.title[0].value == title
-    assert len(app.sidebar.selectbox[0].options) == 5
+    assert len(app.sidebar.selectbox[0].options) == 6
+    assert "XGBoost · S-tuned (moderate)" in app.sidebar.selectbox[0].options
     assert all("BiLSTM" not in option for field in app.selectbox for option in field.options)
     if title == "Model benchmarks":
         assert len(app.dataframe[0].value) == 5
@@ -48,6 +49,22 @@ def test_labeled_prediction_and_comparison():
     assert not app.error
     assert app.metric[0].value == "100"
     assert "True class" not in app.dataframe[0].value.columns
+
+
+def test_moderate_xgboost_prediction_preset():
+    app = AppTest.from_file(str(ROOT / "app/pages/2_Predict.py"), default_timeout=45).run()
+    assert app.sidebar.selectbox[0].value == "xgboost"
+    app.sidebar.selectbox[0].set_value("xgboost-s-moderate").run()
+    app.checkbox[2].check()
+    app.button[0].click().run()
+    assert not app.exception
+    assert not app.error
+    assert app.metric[0].value == "100"
+    assert "Results · XGBoost · S-tuned (moderate)" in [heading.value for heading in app.subheader]
+    assert "XGBoost" in app.dataframe[0].value.columns
+    assert len(app.get("download_button")) == 2
+    app.sidebar.selectbox[0].set_value("xgboost").run()
+    assert not app.get("download_button")
 
 
 def test_file_upload_and_bad_input():

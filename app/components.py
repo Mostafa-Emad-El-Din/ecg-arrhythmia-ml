@@ -44,6 +44,8 @@ def session_registry() -> Registry:
 
 def model_label(model_id: str) -> str:
     row = session_registry().get(model_id)
+    if row["source"] == "preset":
+        return row["display_name"]
     label = MODEL_LABELS[row["name"]]
     return label if row["source"] == "base" else f"{label} · adapted {model_id[-6:]}"
 
@@ -99,7 +101,7 @@ def _base_predictor(model_id: str):
 
 
 def get_predictor(registry: Registry, model_id: str):
-    if registry.get(model_id)["source"] == "base":
+    if registry.get(model_id)["source"] in {"base", "preset"}:
         return _base_predictor(model_id)
     return registry.load_predictor(model_id)
 

@@ -1,0 +1,39 @@
+{
+  "model_id": "xgboost-s-moderate",
+  "name": "xgboost",
+  "family": "classical",
+  "source": "preset",
+  "display_name": "XGBoost \u00b7 S-tuned (moderate)",
+  "parent_id": "xgboost",
+  "seed": 42,
+  "train_size": 69643,
+  "class_counts": {
+    "N": 57646,
+    "S": 1768,
+    "V": 4604,
+    "F": 510,
+    "Q": 5115
+  },
+  "training_data_hash": "7b74fbab696e811bd94d9027a3689a226f20edf61aaf99e2af0f08d371603536",
+  "hyperparams": {
+    "n_estimators": 500,
+    "max_depth": 8,
+    "learning_rate": 0.12,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "early_stopping_rounds": 18,
+    "fit_s_multiplier": 1.5,
+    "decision_s_multiplier": 1.75,
+    "boosting_rounds": 228
+  },
+  "val_metrics": {
+    "macro_f1": 0.9351400533092571
+  },
+  "test_metrics": {
+    "macro_f1": 0.9142568383823667,
+    "accuracy": 0.9836469943358305,
+    "s_recall": 0.7643884892086331,
+    "s_precision": 0.9100642398286938
+  },
+  "test_size": 21892
+}

@@ -72,6 +72,8 @@ XGBoost also builds decision trees. It adds them one at a time, using each new t
 
 The code uses the histogram tree method and weights examples to give less common beat classes more influence. [Digital XGBoost code](../src/ecgml/models/classical.py#L78) · [Saved XGBoost settings](../artifacts/models/xgboost/meta.json)
 
+In Predict, **XGBoost · S-tuned (moderate)** adds 50% to the existing training weight for S beats and multiplies the S decision score by 1.75 before renormalizing. On the same 21,892 test beats, it caught 425 of 556 S beats, up from 405, while S false alarms rose from 27 to 42. [Tuning study](../artifacts/reports/xgboost_s_tuning.json) · [Preset settings](../artifacts/models/xgboost-s-moderate/meta.json)
+
 ### 4. MLP neural network
 
 The **multilayer perceptron** treats the beat as a list of 187 numbers. Each dense layer mixes all its input values and passes the result to the next layer. The final five numbers are scores for the five classes.

@@ -12,12 +12,11 @@ from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold
 from sklearn.svm import SVC
 from xgboost import XGBClassifier
 
-from ..constants import CLASS_IDS
+from ..constants import CLASS_IDS, CLASS_NAMES
 from ..data import subset
 from ..imbalance import cap_normal, weights
 from ..preprocessing import BeatPreprocessor
 from .base import BaseECGModel
-
 
 class ClassicalModel(BaseECGModel):
     family = "classical"
@@ -31,6 +30,7 @@ class ClassicalModel(BaseECGModel):
         )
         self.estimator = None
         self.temperature = 1.0
+        self.s_score_multiplier = 1.0
         self.warm_start = None
 
     def fit(self, X_train, y_train, X_val=None, y_val=None, class_weight=None, callbacks=None) -> dict:
@@ -134,11 +134,12 @@ class ClassicalModel(BaseECGModel):
         for start in range(0, len(X), 1024):
             stop = min(start + 1024, len(X))
             result[start:stop, columns] = predict_chunk(X[start:stop])
-        return result
+        return adjust_s_scores(result, self.s_score_multiplier)
 
     def save(self, directory: Path) -> None:
         joblib.dump({"estimator": self.estimator, "temperature": self.temperature, "settings": self.settings,
-                     "name": self.name, "options": self.options}, directory / "model.joblib", compress=3)
+                     "name": self.name, "options": self.options, "s_score_multiplier": self.s_score_multiplier},
+                    directory / "model.joblib", compress=3)
         joblib.dump(self.preprocessor, directory / "preprocessor.joblib", compress=3)
 
     @classmethod
@@ -147,6 +148,15 @@ class ClassicalModel(BaseECGModel):
         result = cls(state["name"], state["settings"])
         result.estimator = state["estimator"]
         result.temperature = state["temperature"]
+        result.s_score_multiplier = state.get("s_score_multiplier", 1.0)
         result.options = state["options"]
         result.preprocessor = joblib.load(directory / "preprocessor.joblib")
         return result
+
+
+def adjust_s_scores(scores: np.ndarray, multiplier: float) -> np.ndarray:
+    if multiplier == 1.0:
+        return scores
+    adjusted = scores.copy()
+    adjusted[:, CLASS_NAMES.index("S")] *= multiplier
+    return adjusted / adjusted.sum(axis=1, keepdims=True)

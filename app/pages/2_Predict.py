@@ -28,13 +28,19 @@ drop_invalid = right.checkbox("Skip invalid rows")
 input_key = (getattr(uploaded, "file_id", None), normalize, drop_invalid)
 ready = source != "Upload CSV" or uploaded is not None
 
-prediction_source = (source, input_key)
+prediction_source = (source, input_key, registry.active)
 if st.session_state.get("prediction_source") != prediction_source or not ready:
     st.session_state.pop("prediction", None)
 compare = st.checkbox("Compare all base models")
 if registry.active is None:
     st.error("Train and evaluate the base model bundles before running predictions.")
     st.stop()
+
+active_model = registry.get(registry.active)
+if active_model["source"] == "preset":
+    test = active_model["test_metrics"]
+    st.caption(f"Moderate S tuning · {test['s_recall']:.1%} S recall and {test['s_precision']:.1%} S precision "
+               "on the held-out beat-level benchmark.")
 
 if st.button("Run predictions", type="primary", disabled=not ready):
     st.session_state.pop("prediction", None)
@@ -76,6 +82,8 @@ columns[2].metric("Mean model score", f"{result.confidence.mean():.1%}")
 columns[3].metric("Inference time", f"{result.latency_ms:.1f} ms")
 if selected == "svm_rbf" or registry.get(selected)["name"] == "svm_rbf":
     st.caption("RBF SVM uses pseudo-confidence from temperature-scaled decision scores.")
+elif active_model["source"] == "preset":
+    st.caption("The S-tuned model increases the S decision score before normalizing all five scores.")
 else:
     st.caption("Model scores are classifier outputs. Interpret them as scores for the five beat categories.")
 

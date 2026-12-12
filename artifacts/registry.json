@@ -6,5 +6,8 @@
     "xgboost": "models/xgboost",
     "mlp": "models/mlp",
     "cnn1d": "models/cnn1d"
+  },
+  "presets": {
+    "xgboost-s-moderate": "models/xgboost-s-moderate"
   }
 }

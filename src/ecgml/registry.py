@@ -25,9 +25,10 @@ class Registry:
         return self._index()["recommended"]
 
     def path(self, model_id: str) -> Path:
-        base = self._index()["models"]
-        if model_id in base:
-            return self.artifacts / base[model_id]
+        index = self._index()
+        shipped = {**index["models"], **index.get("presets", {})}
+        if model_id in shipped:
+            return self.artifacts / shipped[model_id]
         if self.user_root is not None and USER_ID.fullmatch(model_id):
             result = self.user_root / model_id
             if (result / "meta.json").is_file():
@@ -35,7 +36,8 @@ class Registry:
         raise KeyError(f"Unknown model ID {model_id}.")
 
     def list_models(self) -> list[dict]:
-        rows = [self.get(model_id) for model_id in self._index()["models"]]
+        index = self._index()
+        rows = [self.get(model_id) for model_id in (*index["models"], *index.get("presets", {}))]
         if self.user_root is not None and self.user_root.is_dir():
             rows.extend(self.get(p.name) for p in sorted(self.user_root.iterdir())
                         if USER_ID.fullmatch(p.name) and (p / "meta.json").is_file())
