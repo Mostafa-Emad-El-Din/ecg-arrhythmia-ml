@@ -101,3 +101,5 @@ The generated [confusion matrix grid](artifacts/reports/figures/confusion_matric
 See the [reuse audit](docs/REUSE_AUDIT.md), [architecture](docs/ARCHITECTURE.md), [report outline](docs/REPORT_OUTLINE.md), [demo script](docs/DEMO_SCRIPT.md), [acceptance check](docs/ACCEPTANCE.md), and [data attribution](docs/DATA_ATTRIBUTION.md). The [optional FastAPI service](docs/INFERENCE_API.md) has separate dependencies.
 
 Data and methods are documented by [Fazeli's Kaggle data card](https://www.kaggle.com/datasets/shayanfazeli/heartbeat), [Moody and Mark's MIT-BIH database](https://physionet.org/content/mitdb/1.0.0/), and [Kachuee, Fazeli and Sarrafzadeh](https://arxiv.org/abs/1805.00794).
+
+[Ten-model transfer comparison on SVDB, INCART lead II and MIT-BIH](reports/transfer/README.md)

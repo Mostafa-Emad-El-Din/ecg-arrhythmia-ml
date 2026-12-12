@@ -1,0 +1,45 @@
+{
+  "winner": "xgboost-s-moderate",
+  "rules": {
+    "svm_rbf": {
+      "threshold": 0.35,
+      "limit": 0.88
+    },
+    "random_forest": {
+      "threshold": 0.37,
+      "limit": 0.88
+    },
+    "xgboost": {
+      "threshold": 0.56,
+      "limit": 0.88
+    },
+    "mlp": {
+      "threshold": 0.61,
+      "limit": 0.86
+    },
+    "cnn1d": {
+      "threshold": 0.54,
+      "limit": 0.86
+    },
+    "xgboost-s-moderate": {
+      "threshold": 0.76,
+      "limit": 0.88
+    },
+    "svm_rbf-optimized": {
+      "threshold": 0.96,
+      "limit": 0.88
+    },
+    "random_forest-optimized": {
+      "threshold": 0.43,
+      "limit": 0.88
+    },
+    "mlp-optimized": {
+      "threshold": 0.54,
+      "limit": 0.86
+    },
+    "cnn1d-optimized": {
+      "threshold": 0.82,
+      "limit": 0.88
+    }
+  }
+}
