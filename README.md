@@ -35,6 +35,12 @@ A prediction CSV contains 187 finite amplitude columns per beat at 125 Hz. An op
 | 3 | F | Fusion |
 | 4 | Q | Unknown or paced |
 
+## Before and after tuning
+
+Open **Benchmarks → Before and after** for the five paired comparisons. In **Predict**, the Active model menu keeps the five originals and the moderate XGBoost preset. Only candidates meeting the [release criteria](docs/OPTIMIZATION.md) have an **Optimized** option. The default remains original XGBoost.
+
+Download the [25 class comparisons](artifacts/reports/multiclass.csv) or inspect the [validation trials, confusion matrices and uncertainty intervals](artifacts/reports/multiclass.json).
+
 ## Official test benchmark
 
 <!-- BENCHMARK_START -->

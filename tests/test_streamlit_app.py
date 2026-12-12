@@ -6,6 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.ecgml.config import ROOT, SHIPPED
+from src.ecgml.registry import Registry
 
 
 @pytest.mark.parametrize(("page", "title"), [
@@ -20,7 +21,7 @@ def test_each_page(page, title):
     assert not app.exception
     assert not app.error
     assert app.title[0].value == title
-    assert len(app.sidebar.selectbox[0].options) == 6
+    assert len(app.sidebar.selectbox[0].options) == len(Registry().list_models())
     assert "XGBoost · S-tuned (moderate)" in app.sidebar.selectbox[0].options
     assert all("BiLSTM" not in option for field in app.selectbox for option in field.options)
     if title == "Model benchmarks":

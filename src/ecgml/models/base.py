@@ -18,6 +18,13 @@ class BaseECGModel(ABC):
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
         """Return scores in AAMI class order."""
 
+    def adjust_scores(self, scores: np.ndarray) -> np.ndarray:
+        factors = self.options.get("decision_factors")
+        if factors is None:
+            return scores
+        adjusted = scores * np.asarray(factors, dtype=scores.dtype)
+        return adjusted / adjusted.sum(axis=1, keepdims=True)
+
     def predict(self, X: np.ndarray) -> np.ndarray:
         return self.predict_proba(X).argmax(axis=1)
 

@@ -11,6 +11,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.components import artifact_json, confusion, init_page, plot
+from src.ecgml.config import ARTIFACTS
 from src.ecgml.constants import CLASS_NAMES, MODEL_LABELS
 
 init_page("Model benchmarks", "Compare quality, CPU cost, and sensitivity to waveform perturbations on the official test split.")
@@ -22,7 +23,7 @@ except (OSError, ValueError):
 
 rows = benchmark["models"]
 title = MODEL_LABELS[benchmark["recommended_model"]]
-st.caption(f"{benchmark['test_size']:,} beats · Recommended by test Macro-F1 · {title}")
+st.caption(f"{benchmark['test_size']:,} beats · Original models · Highest original Macro-F1 · {title}")
 names = [MODEL_LABELS[name] for name in rows]
 leaderboard = pd.DataFrame([{
     "Model": MODEL_LABELS[name], "Macro-F1": row["macro_f1"], "Accuracy": row["accuracy"],
@@ -39,7 +40,40 @@ with st.expander("How to read these results"):
     st.caption("Patient identifiers are absent. Beat-level bootstrap intervals describe variation across sampled beats "
                "and do not quantify inter-patient uncertainty.")
 
-quality, errors, cost, stress, studies = st.tabs(["Quality", "Confusion and PR", "CPU and size", "Robustness", "Studies"])
+changes, quality, errors, cost, stress, studies = st.tabs(
+    ["Before and after", "Quality", "Confusion and PR", "CPU and size", "Robustness", "Studies"])
+with changes:
+    study = artifact_json("reports/multiclass.json")
+    st.subheader("What changed after tuning?")
+    st.caption("Same 21,892 test beats across all five comparisons. Each class contributes equally to Macro-F1. "
+               "Changes and paired 95% intervals are in percentage points (pp).")
+    summary = []
+    for key, pair in study["models"].items():
+        low, high = pair["paired_delta_ci95"]["macro_f1"]
+        old, new = pair["before"]["macro_f1"], pair["after"]["macro_f1"]
+        summary.append({"Model": MODEL_LABELS[key], "Original": f"{old:.2%}", "Candidate": f"{new:.2%}",
+                        "Change (pp)": f"{100*(new-old):+.2f}", "95% interval": f"{100*low:+.2f} to {100*high:+.2f}",
+                        "Availability": "Optimized" if pair["released"] else "Study only"})
+    st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
+    st.caption(study["rule"])
+    choice = st.selectbox("Compare classes", tuple(rows), format_func=MODEL_LABELS.get, key="study_model")
+    pair = study["models"][choice]
+    detail = []
+    for c in CLASS_NAMES:
+        first, last = [pair[stage]["per_class"][c] for stage in ("before", "after")]
+        record = {"Class": c, "Beats": first["support"]}
+        for metric in ("precision", "recall", "f1"):
+            label = "F1" if metric == "f1" else metric.title()
+            record[label + " before"] = f"{first[metric]:.2%}"
+            record[label + " after"] = f"{last[metric]:.2%}"
+            record["Δ " + label + " (pp)"] = f"{100*(last[metric]-first[metric]):+.2f}"
+        detail.append(record)
+    st.dataframe(pd.DataFrame(detail), width="stretch", hide_index=True)
+    st.caption("The test split was reused for evaluation. Beat-level intervals cannot establish performance "
+               "on unseen patients. Model selection used the validation split.")
+    st.download_button("Download all 25 class comparisons", (ARTIFACTS / "reports/multiclass.csv").read_bytes(),
+                       "CardioTrace-comparison.csv", "text/csv")
+
 with quality:
     left, right = st.columns(2)
     with left:

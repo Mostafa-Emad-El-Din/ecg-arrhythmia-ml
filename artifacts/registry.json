@@ -8,6 +8,10 @@
     "cnn1d": "models/cnn1d"
   },
   "presets": {
-    "xgboost-s-moderate": "models/xgboost-s-moderate"
+    "xgboost-s-moderate": "models/xgboost-s-moderate",
+    "svm_rbf-optimized": "models/svm_rbf-optimized",
+    "random_forest-optimized": "models/random_forest-optimized",
+    "mlp-optimized": "models/mlp-optimized",
+    "cnn1d-optimized": "models/cnn1d-optimized"
   }
 }

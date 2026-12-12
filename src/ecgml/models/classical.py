@@ -134,7 +134,7 @@ class ClassicalModel(BaseECGModel):
         for start in range(0, len(X), 1024):
             stop = min(start + 1024, len(X))
             result[start:stop, columns] = predict_chunk(X[start:stop])
-        return adjust_s_scores(result, self.s_score_multiplier)
+        return self.adjust_scores(adjust_s_scores(result, self.s_score_multiplier))
 
     def save(self, directory: Path) -> None:
         joblib.dump({"estimator": self.estimator, "temperature": self.temperature, "settings": self.settings,

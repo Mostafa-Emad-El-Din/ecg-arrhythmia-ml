@@ -11,11 +11,11 @@ def conv(in_channels, out_channels, kernel):
 
 
 class ECGMLP(nn.Module):
-    def __init__(self):
+    def __init__(self, width=256, dropout=0.3):
         super().__init__()
         self.network = nn.Sequential(
-            nn.Flatten(), nn.Linear(187, 256), nn.BatchNorm1d(256), nn.ReLU(), nn.Dropout(0.3),
-            nn.Linear(256, 128), nn.BatchNorm1d(128), nn.ReLU(), nn.Dropout(0.3),
+            nn.Flatten(), nn.Linear(187, width), nn.BatchNorm1d(width), nn.ReLU(), nn.Dropout(dropout),
+            nn.Linear(width, 128), nn.BatchNorm1d(128), nn.ReLU(), nn.Dropout(dropout),
             nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 5),
         )
 
@@ -24,13 +24,13 @@ class ECGMLP(nn.Module):
 
 
 class ECG1DCNN(nn.Module):
-    def __init__(self):
+    def __init__(self, channels=32, kernel=7, bins=1):
         super().__init__()
         self.network = nn.Sequential(
-            conv(1, 32, 7), conv(32, 32, 5), nn.MaxPool1d(2), nn.Dropout(0.2),
-            conv(32, 64, 5), conv(64, 64, 3), nn.MaxPool1d(2), nn.Dropout(0.25),
-            conv(64, 128, 3), nn.AdaptiveAvgPool1d(1), nn.Flatten(),
-            nn.Linear(128, 64), nn.ReLU(), nn.Dropout(0.3), nn.Linear(64, 5),
+            conv(1, channels, kernel), conv(channels, channels, 5), nn.MaxPool1d(2), nn.Dropout(0.2),
+            conv(channels, 64, 5), conv(64, 64, 3), nn.MaxPool1d(2), nn.Dropout(0.25),
+            conv(64, 128, 3), nn.AdaptiveAvgPool1d(bins), nn.Flatten(),
+            nn.Linear(128 * bins, 64), nn.ReLU(), nn.Dropout(0.3), nn.Linear(64, 5),
         )
 
     def forward(self, x):

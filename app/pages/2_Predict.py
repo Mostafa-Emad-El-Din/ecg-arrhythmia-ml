@@ -37,7 +37,15 @@ if registry.active is None:
     st.stop()
 
 active_model = registry.get(registry.active)
-if active_model["source"] == "preset":
+if registry.active.endswith("-optimized"):
+    test = active_model["test_metrics"]
+    st.caption(f"Optimized · {test['macro_f1']:.2%} Macro-F1 on the held-out beat-level benchmark. "
+               "See Benchmarks → Before and after for class-specific changes.")
+    if active_model["name"] in {"mlp", "cnn1d"}:
+        f = test["per_class"]["F"]
+        st.caption(f"This version produces fewer false F predictions but misses more true F beats than the original. "
+                   f"F precision {f['precision']:.1%} · F recall {f['recall']:.1%}.")
+elif active_model["source"] == "preset":
     test = active_model["test_metrics"]
     st.caption(f"Moderate S tuning · {test['s_recall']:.1%} S recall and {test['s_precision']:.1%} S precision "
                "on the held-out beat-level benchmark.")
@@ -82,6 +90,8 @@ columns[2].metric("Mean model score", f"{result.confidence.mean():.1%}")
 columns[3].metric("Inference time", f"{result.latency_ms:.1f} ms")
 if selected == "svm_rbf" or registry.get(selected)["name"] == "svm_rbf":
     st.caption("RBF SVM uses pseudo-confidence from temperature-scaled decision scores.")
+elif selected.endswith("-optimized"):
+    st.caption("Class scores use validation-selected multipliers. They are not calibrated probabilities.")
 elif active_model["source"] == "preset":
     st.caption("The S-tuned model increases the S decision score before normalizing all five scores.")
 else:

@@ -27,7 +27,7 @@ class DeepModel(BaseECGModel):
         self.settings = settings
         self.options = settings["deep"].copy()
         self.preprocessor = BeatPreprocessor("raw", scale=name == "mlp", **settings["preprocessing"])
-        self.network = DEEP_MODELS[DEEP_IDS[name]]()
+        self.network = DEEP_MODELS[DEEP_IDS[name]](**self.options.get("architecture", {}))
         self.warm_start = False
 
     def fit(self, X_train, y_train, X_val=None, y_val=None, class_weight=None, callbacks=None) -> dict:
@@ -43,7 +43,7 @@ class DeepModel(BaseECGModel):
                                    torch.from_numpy(y_val))
         options = self.options
         batch = min(max(2, options["batch_size"]), len(training))
-        weighted = weights(y_train)
+        weighted = weights(y_train, options.get("weight_exponent", 1))
         sampler = None
         if options["weighted_sampler"] and class_weight is not False:
             sampler = WeightedRandomSampler(weighted[y_train], len(y_train), replacement=True, generator=generator)
@@ -110,7 +110,7 @@ class DeepModel(BaseECGModel):
                 stop = min(start + 256, len(X))
                 tensor = torch.from_numpy(self.preprocessor.transform(X[start:stop])[:, None, :])
                 result[start:stop] = self.network(tensor).softmax(-1).numpy()
-        return result
+        return self.adjust_scores(result)
 
     def param_count(self) -> int:
         return sum(p.numel() for p in self.network.parameters())

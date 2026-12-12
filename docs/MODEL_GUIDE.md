@@ -4,6 +4,8 @@ CardioTrace takes **one pre-segmented ECG heartbeat** and estimates its beat typ
 
 To try it, open **Predict**, select **Sample labeled beats**, and click **Run predictions**. The table shows the model’s prediction and the saved answer for each beat. Turn on **Compare all base models** to see where their answers differ. [Open CardioTrace](https://cardiotrace-team8.streamlit.app/Predict)
 
+The settings below describe the five originals. **Optimized** entries use separately saved models. See [what changed and how we selected them](OPTIMIZATION.md) or open **Benchmarks → Before and after** to inspect the gains and losses for each class. **Compare all base models** always shows the original five alongside the active prediction.
+
 ## From input to answer
 
 An ECG waveform is a series of voltage measurements over time. In this project a **sample** is one amplitude value. Each digital beat has **187 values at 125 samples per second**, including any zeros added to make the row the same length as other beats. A labeled CSV includes one extra value containing the true class. [CSV reader and predictor](../src/ecgml/inference.py) · [Class and sampling constants](../src/config.py)

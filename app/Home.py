@@ -20,6 +20,8 @@ except (OSError, ValueError):
     st.error("The app artifacts are missing. Run the data, training and evaluation commands in the README.")
     st.stop()
 
+st.caption("The highlights below compare the five original models. Open Benchmarks → Before and after "
+           "to see the optimized candidates and which ones are available for prediction.")
 models = benchmark["models"]
 best = benchmark["recommended_model"]
 fastest = min(models, key=lambda name: models[name]["latency_ms_median"])
