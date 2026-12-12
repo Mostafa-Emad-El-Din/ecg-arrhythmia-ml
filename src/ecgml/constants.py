@@ -14,8 +14,7 @@ MODEL_LABELS = {
     "xgboost": "XGBoost",
     "mlp": "MLP",
     "cnn1d": "1D-CNN",
-    "cnn_lstm": "1D-CNN + BiLSTM",
 }
 MODEL_IDS = tuple(MODEL_LABELS)
-DEEP_IDS = {"mlp": "mlp", "cnn1d": "cnn", "cnn_lstm": "hybrid"}
+DEEP_IDS = {"mlp": "mlp", "cnn1d": "cnn"}
 DISCLAIMER = "Educational/research prototype. Not a medical device. Not for clinical decisions."

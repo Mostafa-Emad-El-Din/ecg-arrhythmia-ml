@@ -39,7 +39,7 @@ class Registry:
         if self.user_root is not None and self.user_root.is_dir():
             rows.extend(self.get(p.name) for p in sorted(self.user_root.iterdir())
                         if USER_ID.fullmatch(p.name) and (p / "meta.json").is_file())
-        return rows
+        return [row for row in rows if row["name"] in MODEL_IDS]
 
     def get(self, model_id: str) -> dict:
         return read_json(self.path(model_id) / "meta.json")

@@ -60,7 +60,10 @@ def init_page(title: str, summary: str) -> Registry:
         rows = registry.list_models()
         if rows:
             by_id = [row["model_id"] for row in rows]
-            active = registry.active if registry.active in by_id else registry.recommended or by_id[0]
+            recommended = registry.recommended
+            active = registry.active if registry.active in by_id else (
+                recommended if recommended in by_id else by_id[0]
+            )
             key = f"active_{title}"
             st.session_state[key] = active
 
@@ -68,8 +71,9 @@ def init_page(title: str, summary: str) -> Registry:
                 registry.set_active(st.session_state[key])
 
             st.selectbox("Active model", by_id, format_func=model_label, key=key, on_change=remember)
-            if registry.active is None:
+            if registry.active != active:
                 registry.set_active(active)
+                st.session_state.pop("prediction", None)
     st.markdown('<p class="brand-label">CardioTrace Research Lab</p>', unsafe_allow_html=True)
     st.title(title)
     st.markdown(summary)

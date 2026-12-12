@@ -2,7 +2,7 @@
 
 CardioTrace takes **one pre-segmented ECG heartbeat** and estimates its beat type. In the app, a CSV can contain many beats, one per row. An image must contain a crop of a single beat. The software is a course research prototype. A beat estimate cannot diagnose a person or rule out an arrhythmia.
 
-To try it, open **Predict**, select **Sample labeled beats**, and click **Run predictions**. The table shows the model’s prediction and the saved answer for each beat. Turn on **Compare all six base models** to see where their answers differ. [Open CardioTrace](https://cardiotrace-team8.streamlit.app/Predict)
+To try it, open **Predict**, select **Sample labeled beats**, and click **Run predictions**. The table shows the model’s prediction and the saved answer for each beat. Turn on **Compare all base models** to see where their answers differ. [Open CardioTrace](https://cardiotrace-team8.streamlit.app/Predict)
 
 ## From input to answer
 
@@ -29,9 +29,9 @@ flowchart LR
 
 **Training** means learning a model’s internal weights or rules from known examples. A **hyperparameter** is a setting chosen before or during training, such as tree depth or learning rate. CardioTrace uses training beats to fit the models, validation beats to choose settings and checkpoints, and the official test beats to compare the fitted models. The splitter reserves 500 training-file beats for the adaptation demo, then sets aside 20% of the rest for validation using seed `42`. [Data split](../src/ecgml/data.py) · [Training settings](../configs/default.yaml) · [Model training](../src/ecgml/train.py)
 
-The three classical models see **178 inputs** per beat. These combine 84 engineered features, such as peak width and signal energy, with 94 waveform values taken from every other sample. The three neural networks see all 187 waveform samples. The SVM and MLP standardize their inputs with statistics learned from training examples. [Shared preprocessing](../src/ecgml/preprocessing.py) · [Feature extraction](../src/ecgml/features.py)
+The three classical models see **178 inputs** per beat. These combine 84 engineered features, such as peak width and signal energy, with 94 waveform values taken from every other sample. The two neural networks see all 187 waveform samples. The SVM and MLP standardize their inputs with statistics learned from training examples. [Shared preprocessing](../src/ecgml/preprocessing.py) · [Feature extraction](../src/ecgml/features.py)
 
-## The six models for digital beats
+## The five models for digital beats
 
 The settings below describe the models shipped with the Streamlit app. Some values in `configs/default.yaml` are starting settings or candidates. Each model’s `meta.json` records what was selected during training. [Default settings](../configs/default.yaml) · [Saved model registry](../artifacts/registry.json)
 
@@ -87,15 +87,9 @@ A **convolutional neural network** slides small learned filters along the beat. 
 
 The convolution layers use **32, 32, 64, 64 and 128 channels** with filter widths of **7, 5, 5, 3 and 3 samples**. Two max-pooling stages shorten the sequence by about half each time. Dropout is `0.20` and `0.25` after those stages, and `0.30` in the classification head. The network has **61,669 trainable parameters**. [1D-CNN architecture](../src/models_deep.py#L26) · [Saved 1D-CNN settings](../artifacts/models/cnn1d/meta.json)
 
-### 6. 1D-CNN with bidirectional LSTM
-
-This model first uses a CNN to detect short patterns, then passes the resulting sequence to an **LSTM**. The LSTM processes it in both time directions so it can relate earlier and later parts of the same beat. An attention layer learns how much each time position should contribute to the final score.
-
-Two residual CNN blocks produce **32 then 64 channels**. The **two-layer bidirectional LSTM** uses **64 hidden units per direction** and `0.25` dropout. Attention combines the 128 values per time position, and the final head uses `0.30` dropout before producing five class scores. The network has **211,334 trainable parameters**. [Residual blocks and CNN–BiLSTM architecture](../src/models_deep.py#L40) · [Saved CNN–BiLSTM settings](../artifacts/models/cnn_lstm/meta.json)
-
 #### Shared neural-network training settings
 
-All three neural models trained with **Adam** for up to **8 epochs** using batches of **256 beats**. An epoch is one pass through the training rows. The starting learning rate was **0.001**, and weight decay was **0.0001**. Training uses class-weighted cross-entropy, which penalizes wrong class scores while giving rare classes greater influence. The trainer keeps the checkpoint with the best validation Macro-F1. Learning-rate reduction uses patience `2` and early stopping uses patience `6`. Waveform augmentation and the weighted sampler were off for these saved bundles. [PyTorch trainer](../src/ecgml/models/deep.py#L31) · [Default neural settings](../configs/default.yaml#L33)
+Both neural models trained with **Adam** for up to **8 epochs** using batches of **256 beats**. An epoch is one pass through the training rows. The starting learning rate was **0.001**, and weight decay was **0.0001**. Training uses class-weighted cross-entropy, which penalizes wrong class scores while giving rare classes greater influence. The trainer keeps the checkpoint with the best validation Macro-F1. Learning-rate reduction uses patience `2` and early stopping uses patience `6`. Waveform augmentation and the weighted sampler were off for these saved bundles. [PyTorch trainer](../src/ecgml/models/deep.py#L31) · [Default neural settings](../configs/default.yaml#L33)
 
 ## The separate classifier for ECG images
 
@@ -116,7 +110,6 @@ On 765 digitally rendered crops from the image model’s held-out records, the a
 | XGBoost | 98.41% | 0.916 |
 | Random Forest | 97.79% | 0.881 |
 | RBF SVM | 96.90% | 0.862 |
-| 1D-CNN + BiLSTM | 93.92% | 0.767 |
 | 1D-CNN | 88.85% | 0.679 |
 | MLP | 86.70% | 0.657 |
 

@@ -146,7 +146,7 @@ with st.form("adaptation_options"):
     left, right = st.columns(2)
     parent = left.selectbox("Base model", bases, format_func=model_label, index=default)
     mode = right.selectbox("Training mode", ["Fine-tune or warm-start", "Retrain from scratch"])
-    st.caption("MLP, CNN and BiLSTM continue their weights. XGBoost adds trees. Random Forest and RBF SVM refit "
+    st.caption("MLP and 1D-CNN continue their weights. XGBoost adds trees. Random Forest and RBF SVM refit "
                "on merged data in both modes.")
     left, middle, right = st.columns(3)
     epochs = left.number_input("Deep model epochs", 1, 15, 5)

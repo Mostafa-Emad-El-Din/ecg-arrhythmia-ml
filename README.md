@@ -1,6 +1,6 @@
 # CardioTrace · ECG Research Lab
 
-CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeats into the five AAMI classes. It includes exploratory plots, six CPU inference models, held-out benchmarks, CSV and image prediction, and in-app adaptation with replay.
+CardioTrace is Team 8's Streamlit research app for classifying segmented, single-lead ECG heartbeats into the five AAMI classes. It includes exploratory plots, five CPU inference models, held-out benchmarks, CSV and image prediction, and in-app adaptation with replay.
 
 **Educational/research prototype. Not a medical device. Not for clinical decisions.**
 
@@ -8,7 +8,7 @@ New to ECG classification or presenting the project? Read the [CardioTrace model
 
 ## Run locally
 
-Use Python 3.12. The checkout contains the six fitted bundles and their associated reports, demo CSVs, and replay data.
+Use Python 3.12. The checkout contains the five fitted bundles and their associated reports, demo CSVs, and replay data.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -21,7 +21,7 @@ Open the address printed by Streamlit. With GNU Make, use `make app` after insta
 |---|---|
 | Home | See the leading models, an example beat, and the AAMI class legend. |
 | Explore data | Inspect class imbalance, mean and individual beats, signal quality, feature relationships, embeddings, and smoothing. |
-| Predict | Upload a CSV or a cropped ECG image, compare all six models, inspect waveforms and scores, and export CSV or JSON. |
+| Predict | Upload a CSV or a cropped ECG image, compare all five models, inspect waveforms and scores, and export CSV or JSON. |
 | Benchmarks | Compare Macro-F1, per-class recall, PR curves, confusion matrices, CPU cost, robustness, and ablations. |
 | Retrain | Adapt a base model on labeled data, compare it on two holdouts, and activate, export or restore the model. |
 
@@ -51,7 +51,6 @@ Measured on 21,892 official test beats.
 | XGBoost | 0.916 | 0.984 | 0.728 | 0.941 | 1.63 |
 | Random Forest | 0.881 | 0.978 | 0.667 | 0.919 | 7.76 |
 | RBF SVM | 0.862 | 0.969 | 0.779 | 0.947 | 2.00 |
-| 1D-CNN + BiLSTM | 0.767 | 0.939 | 0.755 | 0.881 | 1.09 |
 | 1D-CNN | 0.679 | 0.888 | 0.653 | 0.928 | 0.35 |
 | MLP | 0.657 | 0.867 | 0.761 | 0.901 | 0.16 |
 <!-- BENCHMARK_END -->

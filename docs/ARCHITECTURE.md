@@ -4,7 +4,7 @@
 flowchart LR
   Raw[Official MIT-BIH CSVs] --> Train[Reserved demo pool and stratified train/validation split]
   Raw --> EDA[Precomputed exploration]
-  Train --> Fit[Six model bundles]
+  Train --> Fit[Five model bundles]
   Fit --> Eval[Frozen official test benchmark]
   Fit --> Registry[Read-only base registry]
   EDA --> App[Streamlit]

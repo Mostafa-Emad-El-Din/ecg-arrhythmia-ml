@@ -8,7 +8,7 @@ from sklearn.metrics import f1_score
 
 from .benchmark import aggregate
 from .config import ARTIFACTS, RAW
-from .constants import CLASS_COLORS, CLASS_IDS, CLASS_NAMES, MODEL_IDS, MODEL_LABELS
+from .constants import CLASS_COLORS, CLASS_IDS, CLASS_NAMES, DEEP_IDS, MODEL_IDS, MODEL_LABELS
 from .data import TEST_FILE, load_mitbih, load_training, row_keys, subset
 from .features import feature_names
 from .metrics import bootstrap, classification_metrics, precision_recall
@@ -105,11 +105,14 @@ def make_figures(report: dict) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     models = report["models"]
     fig, axes = plt.subplots(2, 3, figsize=(11, 7), layout="constrained")
-    for axis, (name, row) in zip(axes.ravel(), models.items(), strict=True):
+    panels = axes.ravel()
+    for axis, (name, row) in zip(panels[:len(models)], models.items(), strict=True):
         image = axis.imshow(row["confusion_normalized"], vmin=0, vmax=1, cmap="viridis")
         axis.set(xticks=CLASS_IDS, yticks=CLASS_IDS, xticklabels=CLASS_NAMES, yticklabels=CLASS_NAMES,
                  xlabel="Predicted", ylabel="True", title=MODEL_LABELS[name])
-    fig.colorbar(image, ax=list(axes.ravel()), shrink=.65)
+    for axis in panels[len(models):]:
+        axis.set_visible(False)
+    fig.colorbar(image, ax=list(panels[:len(models)]), shrink=.65)
     fig.savefig(folder / "confusion_matrices.png", dpi=140)
     plt.close(fig)
 
@@ -140,8 +143,8 @@ def make_figures(report: dict) -> None:
     fig.savefig(folder / "robustness.png", dpi=140)
     plt.close(fig)
 
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4), layout="constrained")
-    for axis, name in zip(axes, ("mlp", "cnn1d", "cnn_lstm"), strict=True):
+    fig, axes = plt.subplots(1, len(DEEP_IDS), figsize=(8, 4), layout="constrained", squeeze=False)
+    for axis, name in zip(axes.ravel(), DEEP_IDS, strict=True):
         curve = models[name]["training_history"]["curve"]
         axis.plot([p["epoch"] for p in curve], [p["val_macro_f1"] for p in curve], "o-", color=CLASS_COLORS["N"])
         axis.set(title=MODEL_LABELS[name], xlabel="Epoch", ylabel="Validation Macro-F1")

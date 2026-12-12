@@ -21,6 +21,11 @@ def test_each_page(page, title):
     assert not app.exception
     assert not app.error
     assert app.title[0].value == title
+    assert len(app.sidebar.selectbox[0].options) == 5
+    assert all("BiLSTM" not in option for field in app.selectbox for option in field.options)
+    if title == "Model benchmarks":
+        assert len(app.dataframe[0].value) == 5
+        assert all("BiLSTM" not in name for name in app.dataframe[0].value["Model"])
 
 
 def test_labeled_prediction_and_comparison():
@@ -32,7 +37,10 @@ def test_labeled_prediction_and_comparison():
     assert app.metric[0].value == "100"
     assert any(c.label == "Macro-F1" for c in app.metric)
     assert len(app.get("download_button")) == 2
-    assert "All six agree" in app.dataframe[0].value.columns
+    headers = app.dataframe[0].value.columns
+    assert "All models agree" in headers
+    assert "1D-CNN" in headers
+    assert all("BiLSTM" not in name for name in headers)
 
 
 def test_file_upload_and_bad_input():
@@ -68,7 +76,9 @@ def test_image_upload_preview_and_prediction():
     headers = app.dataframe[0].value.columns
     assert "Beat" in headers
     assert "CSV line" not in headers
-    assert "All six agree" in headers
+    assert "All models agree" in headers
+    assert "Digital 1D-CNN" in headers
+    assert all("BiLSTM" not in name for name in headers)
     app.number_input[0].set_value(0.42).run()
     assert app.button[1].disabled
     assert not app.metric

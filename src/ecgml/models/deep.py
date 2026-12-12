@@ -1,4 +1,4 @@
-"""CPU-portable MLP, CNN and CNN–BiLSTM training."""
+"""CPU-portable MLP and 1D-CNN training for the Streamlit bundles."""
 
 from copy import deepcopy
 from pathlib import Path

@@ -15,7 +15,7 @@ def main() -> None:
     torch.set_num_threads(2)
     registry = Registry()
     if set(row["model_id"] for row in registry.list_models()) != set(MODEL_IDS):
-        raise SystemExit("The base registry must contain all six model bundles.")
+        raise SystemExit("The base registry must contain all configured model bundles.")
     samples = read_beats_csv(SHIPPED / "sample_beats_labeled.csv")
     read_beats_csv(SHIPPED / "sample_beats_unlabeled.csv")
     read_beats_csv(SHIPPED / "sample_retrain.csv")
@@ -37,7 +37,7 @@ def main() -> None:
     total = sum(file.stat().st_size for file in files)
     if total >= 150_000_000:
         raise SystemExit("Model bundles exceed 150 MB.")
-    print(f"All six bundles are valid ({total / 1_000_000:.1f} MB total).")
+    print(f"All {len(MODEL_IDS)} base bundles are valid ({total / 1_000_000:.1f} MB total).")
 
 
 if __name__ == "__main__":

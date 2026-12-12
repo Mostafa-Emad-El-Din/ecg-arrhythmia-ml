@@ -85,7 +85,7 @@ def render_image_prediction(prediction: ImagePrediction, comparison: dict, input
     row.update({f"P({name})": float(score) for name, score in zip(CLASS_NAMES, prediction.scores, strict=True)})
     if comparison:
         row.update(comparison)
-        row["All six agree"] = len(set(comparison.values())) == 1
+        row["All models agree"] = len(set(comparison.values())) == 1
     table = pd.DataFrame([row])
     st.metric("Beats", 1)
     with st.expander("Classifier details"):
@@ -94,7 +94,7 @@ def render_image_prediction(prediction: ImagePrediction, comparison: dict, input
         st.caption("On 765 rendered crops from annotated ECG records, 162 estimates matched the reference label, "
                    "130 were incorrect, and 473 were inconclusive.")
         if comparison:
-            st.caption("The six digital models use the recovered waveform shown in the preview.")
+            st.caption("The base digital models use the recovered waveform shown in the preview.")
         st.dataframe(table, hide_index=True, width="stretch", column_config={
             f"P({name})": st.column_config.NumberColumn(format="percent") for name in CLASS_NAMES
         })
@@ -114,7 +114,7 @@ is_image = source == "Upload image"
 if is_image:
     st.session_state.pop("prediction", None)
     input_key, extracted = image_input()
-    compare = st.checkbox("Compare all six base models")
+    compare = st.checkbox("Compare all base models")
     st.caption("The sidebar model selection applies to CSVs and digital samples. Image uploads use the image model.")
     saved_image = st.session_state.get("image_prediction")
     if extracted is None or (saved_image is not None and saved_image[0] != (input_key, compare)):
@@ -151,9 +151,9 @@ ready = source != "Upload CSV" or uploaded is not None
 prediction_source = (source, input_key)
 if st.session_state.get("prediction_source") != prediction_source or not ready:
     st.session_state.pop("prediction", None)
-compare = st.checkbox("Compare all six base models")
+compare = st.checkbox("Compare all base models")
 if registry.active is None:
-    st.error("Train and evaluate the six model bundles before running predictions.")
+    st.error("Train and evaluate the base model bundles before running predictions.")
     st.stop()
 
 if st.button("Run predictions", type="primary", disabled=not ready):
@@ -216,8 +216,8 @@ if comparison:
     for label, predictions in comparison.items():
         table[label] = predictions
     predicted_models = np.column_stack(list(comparison.values()))
-    table["All six agree"] = (predicted_models == predicted_models[:, :1]).all(axis=1)
-    st.caption(f"All six base models agree on {table['All six agree'].mean():.1%} of these rows.")
+    table["All models agree"] = (predicted_models == predicted_models[:, :1]).all(axis=1)
+    st.caption(f"All base models agree on {table['All models agree'].mean():.1%} of these rows.")
 filter_classes = st.multiselect("Filter results by predicted class", names, default=names)
 visible = table[table["Predicted"].isin(filter_classes)].head(2500)
 styled = visible.style.map(lambda name: f"color:{CLASS_COLORS[name]};font-weight:700", subset=["Predicted"])
@@ -242,7 +242,7 @@ with right:
 summary = {
     "model_id": selected, "beats": len(x), "class_counts": dict(zip(names, predicted_counts.tolist(), strict=True)),
     "mean_score": float(result.confidence.mean()), "latency_ms": result.latency_ms,
-    "all_model_agreement": float(table["All six agree"].mean()) if comparison else None,
+    "all_model_agreement": float(table["All models agree"].mean()) if comparison else None,
 }
 if frame.y is not None:
     metrics = classification_metrics(frame.y, result.probs)

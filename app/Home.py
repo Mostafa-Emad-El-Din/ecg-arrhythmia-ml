@@ -11,7 +11,7 @@ import streamlit as st
 from app.components import artifact_json, init_page, legend, plot, signal_figure
 from src.ecgml.constants import MODEL_LABELS
 
-init_page("ECG heartbeat classification", "Compare six models across five AAMI beat categories and explore their results "
+init_page("ECG heartbeat classification", "Compare models across five AAMI beat categories and explore their results "
           "on the MIT-BIH-derived dataset.")
 try:
     benchmark = artifact_json("reports/benchmark.json")
@@ -41,7 +41,7 @@ with right:
     st.subheader("AAMI beat classes")
     legend()
     st.page_link("pages/1_EDA.py", label="Explore the dataset", icon=":material/query_stats:")
-    st.page_link("pages/3_Benchmarks.py", label="Compare all six models", icon=":material/bar_chart:")
+    st.page_link("pages/3_Benchmarks.py", label="Compare models", icon=":material/bar_chart:")
 
 st.divider()
 st.caption(f"The benchmark covers {benchmark['test_size']:,} beats from Kaggle’s test split. "
